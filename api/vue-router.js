@@ -64,7 +64,7 @@ export async function POST(request){
  if(route.domain==='commutvue'){
   const arrivalDeadline=parseSwedishArrivalDeadline(question)||parseSpanishArrivalDeadline(question);
   // Keep the arrival constraint out of the station-name parser.
-  const routeQuestion=arrivalDeadline?question.replace(/\b(?:och\s+)?(?:(?:jag\s+)?(?:vill|måste|ska)\s+)?(?:vara\s+)?(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?\d{1,2}[.:]\d{2}\s+den\s+\d{1,2}\s+\p{L}+(?:\s+\d{4})?/iu,'').trim():question;
+  const routeQuestion=arrivalDeadline?question.replace(/\b(?:och\s+)?(?:(?:jag\s+)?(?:vill|måste|ska)\s+)?(?:vara\s+)?(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?\d{1,2}[.:]\d{2}\s+(?:(?:idag|i dag)\b|den\s+\d{1,2}\s+\p{L}+(?:\s+\d{4})?)/iu,'').trim():question;
   let journey=parseCommuteQuestion(routeQuestion);
   // A destination-only reply may complete the immediately preceding journey question.
   // Never infer a route from unrelated history or from an unrecognized station.
@@ -89,7 +89,7 @@ export async function POST(request){
   if(arrivalDeadline&&!arrivalDeadline.invalid&&!journey.needsClarification&&journey.region==='stockholm'&&
      journey.from==='Jordbro'&&['Stockholm City','T-Centralen'].includes(journey.to)&&process.env.RESROBOT_API_KEY){
    const schedule=await planNationalSwedenJourney('Jordbro','Stockholm City',{
-    apiKey:process.env.RESROBOT_API_KEY,arriveBy:arrivalDeadline
+    apiKey:process.env.RESROBOT_API_KEY,arriveBy:arrivalDeadline.today?{...arrivalDeadline,notBefore:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'short',timeStyle:'medium'}).format(new Date()).replace(' ','T')}:arrivalDeadline
    });
    futureScheduleDiagnostic=schedule.status;
    if(schedule.status==='schedule_available'){
@@ -100,6 +100,10 @@ export async function POST(request){
     const note={sv:'Tiderna gäller ankomst till Stockholm City, INTE till T-Centralen. Tid för att gå mellan stationerna ingår inte. Välj en tidigare avgång med marginal och kontrollera trafikläget på resdagen.',es:'Las horas de llegada corresponden a Stockholm City, NO a T-Centralen. No incluyen el tiempo para caminar entre las estaciones. Elige una salida anterior con margen y vuelve a comprobar el tráfico el día del viaje.',en:'Arrival times are for Stockholm City, NOT T-Centralen. Walking time between stations is not included. Choose an earlier departure with a buffer and recheck traffic on the travel day.'};
     return respond(200,{domain:'commutvue',answer:(intro[b.language]||intro.en)+'\n'+rows.join('\n')+'\n'+(note[b.language]||note.en),kind:'verified_schedule',verified:false,evidence_status:'schedule_verified',live_diagnostic:'future_schedule_only',departures:[],source_url:'https://www.trafiklab.se/',updated_at:null,disruptions:{status:'unknown',alerts:[]},clarify:false,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
    }
+  }
+  if(arrivalDeadline?.today){
+   const message=b.language==='sv'?'Jag kunde inte verifiera någon tidtabellsresa som uppfyller ankomstkravet idag.':'I could not verify a timetable journey that meets today’s arrival deadline.';
+   return respond(200,{domain:'commutvue',answer:message,kind:'local_guidance',verified:false,evidence_status:'schedule_unavailable',live_diagnostic:arrivalDeadline.invalid?'invalid_arrival_date':'arrival_deadline_unavailable',departures:[],updated_at:null,clarify:false,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
   }
   // A future-date request must never be answered with today's realtime board.
   if(arrivalDeadline||/(?:^|[^\p{L}\p{N}])(?:imorgon|i morgon|övermorgon|i övermorgon|tomorrow|day after tomorrow|mañana|pasado mañana)(?=$|[^\p{L}\p{N}])/iu.test(question)){

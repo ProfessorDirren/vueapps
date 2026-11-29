@@ -144,3 +144,10 @@ test('fjärrtågsfrågor expanderar Stockholm Central och Göteborg C före hål
  }});
  assert.deepEqual(lookups,['Stockholm Centralstation','Göteborg Centralstation']);
 });
+
+test('Swedish arrival deadline uses the Stockholm date after local midnight',()=>{
+ const now=new Date('2026-11-29T23:15:00Z');
+ assert.deepEqual(parseSwedishArrivalDeadline('vara framme senast kl. 9.30 i dag',{now}),{
+  date:'2026-11-30',time:'09:30',cutoff:'2026-11-30T09:30',explicitYear:false,today:true
+ });
+});

@@ -60,6 +60,13 @@ export async function lookupResRobotStops(query,{apiKey,fetchImpl=fetch}={}){
 // Parse only an explicit Swedish arrive-by instruction; unsupported dates fail closed.
 export function parseSwedishArrivalDeadline(question,{now=new Date()}={}){
  const text=String(question||'');
+ const today=/\b(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?(\d{1,2})[.:](\d{2})\s+(?:idag|i dag)\b/iu.exec(text);
+ if(today){
+  if(Number(today[1])>23||Number(today[2])>59)return {invalid:true,today:true};
+  const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  const time=today[1].padStart(2,'0')+':'+today[2];
+  return {date,time,cutoff:date+'T'+time,explicitYear:false,today:true};
+ }
  const monthPattern='januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december';
  const timeFirst=/\b(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?(\d{1,2})[.:](\d{2})\s+den\s+(\d{1,2})\s+(januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)(?:\s+(\d{4}))?/iu.exec(text);
  const dateFirst=new RegExp('\\b(?:den\\s+)?(\\d{1,2})\\s+('+monthPattern+')(?:\\s+(\\d{4}))?[\\s\\S]{0,180}?\\b(?:framme|ankomma|anlända)\\s+senast\\s+(?:kl\\.?\\s*)?(\\d{1,2})[.:](\\d{2})','iu').exec(text);
@@ -182,7 +189,7 @@ export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,
   const ranked=rankResRobotTrips(trips,{earliestDeparture}).filter(trip=>{
    const travelLegs=trip.legs.filter(leg=>leg.mode!=='WALK'&&cleanName(leg.from)!==cleanName(leg.to));
    return (!directOnly||travelLegs.length===1)&&(!trainOnly||travelLegs.length>0&&travelLegs.every(leg=>/^J[A-Z]{2}$/.test(leg.mode||'')));
-  }).filter(trip=>!arriveBy||(trip.arrival.slice(0,16)<=arriveBy.cutoff&&trip.arrival.slice(0,10)===arriveBy.date));
+  }).filter(trip=>!arriveBy||(trip.arrival.slice(0,16)<=arriveBy.cutoff&&trip.arrival.slice(0,10)===arriveBy.date&&(!arriveBy.notBefore||trip.departure.slice(0,19)>=arriveBy.notBefore)));
   // For an arrive-by request, lead with the latest feasible departure rather than
   // the shortest-duration trip. Preserve the existing ranking for other queries.
   if(arriveBy)ranked.sort((a,b)=>b.departure.localeCompare(a.departure)||a.arrival.localeCompare(b.arrival));
