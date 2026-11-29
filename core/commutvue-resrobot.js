@@ -160,7 +160,7 @@ export function rankResRobotTrips(trips,{earliestDeparture=false}={}){
   return [item.trip];
  });
 }
-export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,arriveBy=null,earliestDeparture=false,trainOnly=false,directOnly=false}={}){
+export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,arriveBy=null,earliestDeparture=false,trainOnly=false,directOnly=false,busOnly=false}={}){
  if(!apiKey)return {status:'not_configured',trips:[]};
  try{
   // Expand established station abbreviations before the provider lookup.
@@ -188,7 +188,7 @@ export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,
   const trips=await planResRobotTrip(origin.id,destination.id,{apiKey,fetchImpl,arriveBy});
   const ranked=rankResRobotTrips(trips,{earliestDeparture}).filter(trip=>{
    const travelLegs=trip.legs.filter(leg=>leg.mode!=='WALK'&&cleanName(leg.from)!==cleanName(leg.to));
-   return (!directOnly||travelLegs.length===1)&&(!trainOnly||travelLegs.length>0&&travelLegs.every(leg=>/^J[A-Z]{2}$/.test(leg.mode||'')));
+   return (!directOnly||travelLegs.length===1)&&(!busOnly||travelLegs.length>0&&travelLegs.every(leg=>/^(?:BLT|BRE|BXB|BAX)$/.test(leg.mode||'')))&&(!trainOnly||travelLegs.length>0&&travelLegs.every(leg=>/^J[A-Z]{2}$/.test(leg.mode||'')));
   }).filter(trip=>!arriveBy||(trip.arrival.slice(0,16)<=arriveBy.cutoff&&trip.arrival.slice(0,10)===arriveBy.date&&(!arriveBy.notBefore||trip.departure.slice(0,19)>=arriveBy.notBefore)));
   // For an arrive-by request, lead with the latest feasible departure rather than
   // the shortest-duration trip. Preserve the existing ranking for other queries.

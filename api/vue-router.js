@@ -84,21 +84,23 @@ export async function POST(request){
    return respond(200,{domain:'commutvue',answer:lines.join('\n')+'\n'+({sv:'Skriv hela resfrågan igen med rätt stationsnamn för att bekräfta.',en:'Repeat the full trip question using the correct station name to confirm.',es:'Repite la pregunta completa del viaje con el nombre correcto para confirmar.',fr:'Répétez la question complète avec le bon nom de gare pour confirmer.'}[b.language]||'Repeat the full trip question using the correct station name to confirm.'),kind:'local_guidance',verified:false,evidence_status:'station_confirmation_required',live_diagnostic:'not_attempted',station_suggestions:suggestions,departures:[],source_url:null,updated_at:null,disruptions:{status:'unknown',alerts:[]},photo_status:b.image?'disabled':'not_supplied',photo_evidence:null,clarify:true,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
   }
   // A verified timetable is appropriate for a future local journey; realtime is not.
-  // Only an explicit date/time and exact Stockholm corridor may enter this branch.
+  const jordbroCorridor=journey.from==='Jordbro'&&['Stockholm City','T-Centralen'].includes(journey.to);
+  const tyresoeBus=journey.from?.toLowerCase()==='tyresö centrum'&&journey.to?.toLowerCase()==='gullmarsplan'&&commuteTransportMode(question)==='BUS';
   let futureScheduleDiagnostic=null;
   if(arrivalDeadline&&!arrivalDeadline.invalid&&!journey.needsClarification&&journey.region==='stockholm'&&
-     journey.from==='Jordbro'&&['Stockholm City','T-Centralen'].includes(journey.to)&&process.env.RESROBOT_API_KEY){
-   const schedule=await planNationalSwedenJourney('Jordbro','Stockholm City',{
+     (jordbroCorridor||tyresoeBus)&&process.env.RESROBOT_API_KEY){
+   const schedule=await planNationalSwedenJourney(journey.from,jordbroCorridor?'Stockholm City':journey.to,{
+    busOnly:tyresoeBus,
     apiKey:process.env.RESROBOT_API_KEY,arriveBy:arrivalDeadline.today?{...arrivalDeadline,notBefore:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'short',timeStyle:'medium'}).format(new Date()).replace(' ','T')}:arrivalDeadline
    });
    futureScheduleDiagnostic=schedule.status;
    if(schedule.status==='schedule_available'){
     const clock=iso=>typeof iso==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso)?iso.slice(11,16):'—';
     const intro={sv:'Tidtabellsresor för angivet datum (inte realtid):',es:'Viajes según el horario para la fecha solicitada (no en tiempo real):',en:'Timetable journeys for the requested date (not real-time):'};
-    const rows=schedule.trips.map((trip,i)=>(i+1)+'. '+clock(trip.departure)+' Jordbro → '+clock(trip.arrival)+' Stockholm City'+
+    const rows=schedule.trips.map((trip,i)=>(i+1)+'. '+clock(trip.departure)+' '+journey.from+' → '+clock(trip.arrival)+' '+(jordbroCorridor?'Stockholm City':journey.to)+
      (trip.legs.length>1?' ('+trip.legs.length+' etapper)':''));
     const note={sv:'Tiderna gäller ankomst till Stockholm City, INTE till T-Centralen. Tid för att gå mellan stationerna ingår inte. Välj en tidigare avgång med marginal och kontrollera trafikläget på resdagen.',es:'Las horas de llegada corresponden a Stockholm City, NO a T-Centralen. No incluyen el tiempo para caminar entre las estaciones. Elige una salida anterior con margen y vuelve a comprobar el tráfico el día del viaje.',en:'Arrival times are for Stockholm City, NOT T-Centralen. Walking time between stations is not included. Choose an earlier departure with a buffer and recheck traffic on the travel day.'};
-    return respond(200,{domain:'commutvue',answer:(intro[b.language]||intro.en)+'\n'+rows.join('\n')+'\n'+(note[b.language]||note.en),kind:'verified_schedule',verified:false,evidence_status:'schedule_verified',live_diagnostic:'future_schedule_only',departures:[],source_url:'https://www.trafiklab.se/',updated_at:null,disruptions:{status:'unknown',alerts:[]},clarify:false,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
+    return respond(200,{domain:'commutvue',answer:(intro[b.language]||intro.en)+'\n'+rows.join('\n')+(jordbroCorridor?'\n'+(note[b.language]||note.en):''),kind:'verified_schedule',verified:false,evidence_status:'schedule_verified',live_diagnostic:'future_schedule_only',departures:[],source_url:'https://www.trafiklab.se/',updated_at:null,disruptions:{status:'unknown',alerts:[]},clarify:false,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
    }
   }
   if(arrivalDeadline?.today){
