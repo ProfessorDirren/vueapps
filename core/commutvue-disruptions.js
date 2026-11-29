@@ -42,9 +42,17 @@ function translateStopRelocation(description){
  return null;
 }
 
+function translateSlDelay(description){
+ const delay=/^(\d+) ([^.\n]+?) försenad cirka\s*(\d+) min pga framkomlighetsproblem\.$/iu.exec(description);
+ if(!delay)return null;
+ const [,line,destination,minutes]=delay;
+ return 'Linha '+line+' com destino a '+destination+' está com atraso de cerca de '+minutes+' min devido a dificuldades de circulação.';
+}
+
 export function formatDisruptionAlert(alert,language){
  const title=language==='pt-BR'?PORTUGUESE_ALERT_TITLES.get(alert.title.trim().toLowerCase()):null;
- const translated=title===PORTUGUESE_ALERT_TITLES.get('nytt hållplatsläge')?translateStopRelocation(alert.description):null;
+ const translated=title===PORTUGUESE_ALERT_TITLES.get('försenad avgång')?translateSlDelay(alert.description):
+  title===PORTUGUESE_ALERT_TITLES.get('nytt hållplatsläge')?translateStopRelocation(alert.description):null;
  if(translated)return '⚠ '+title+' — '+translated;
  if(title)return '⚠ '+title+(alert.description?' — Mensagem original: '+alert.description:'');
  return '⚠ '+alert.title+(alert.description?' — '+alert.description:'');
