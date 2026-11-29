@@ -1150,3 +1150,15 @@ test('selects the documented Skansen national stop only for an explicit bus requ
  assert.deepEqual(await resolver('Skansen','BUS'),{id:'740018281',stopIds:['sl-platform']});
  await assert.rejects(resolver('Skansen'),error=>error.category==='ambiguous_station');
 });
+
+test('checks the mapped Skansen board when ambiguous name search omits the documented area',async()=>{
+ const groups=['740000001','740000002'].map(id=>({id,name:'Skansen',transport_modes:['BUS'],stops:[{id}]}));
+ const resolver=createTrafiklabStopResolver({apiKey:'fixture',fetcher:async url=>{
+  const path=new URL(url).pathname;
+  if(path.endsWith('/departures/740018281'))return Response.json({stops:[
+   {id:'bus',name:'Skansen',transport_modes:['BUS']},{id:'tram',name:'Skansen',transport_modes:['TRAM']}
+  ]});
+  return Response.json(path.includes('/departures/')?{departures:[]}:{stop_groups:groups});
+ }});
+ assert.deepEqual(await resolver('Skansen','BUS'),{id:'740018281',stopIds:['bus']});
+});

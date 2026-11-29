@@ -417,6 +417,21 @@ export function createTrafiklabStopResolver({apiKey,fetcher=fetch}={}){
      shared_platforms:group.stops.filter(stop=>typeof stop.id==='string'&&exact.some(other=>other.id!==group.id&&other.stops.some(candidate=>candidate.id===stop.id))).length
     }))
    }));
+   if(stationLabel(name)==='skansen'&&requested==='BUS'){
+    const boardUrl=new URL('departures/740018281',ROOT);
+    boardUrl.searchParams.set('key',apiKey);
+    const response=await fetcher(boardUrl.toString(),{headers:{accept:'application/json'},signal:AbortSignal.timeout(MAX_FETCH_MS)}).catch(()=>null);
+    if(response?.ok){
+     const body=await response.text();
+     if(Buffer.byteLength(body,'utf8')<=MAX_RESPONSE_BYTES){
+      const board=JSON.parse(body);
+      const stopIds=[...new Set((Array.isArray(board.stops)?board.stops:[])
+       .filter(stop=>same(stop?.name,name)&&Array.isArray(stop.transport_modes)&&stop.transport_modes.includes('BUS'))
+       .map(stop=>stop.id).filter(id=>typeof id==='string'&&id.length))];
+      if(stopIds.length)return {id:'740018281',stopIds};
+     }
+    }
+   }
    throw new TrafiklabRequestError('stop_lookup','ambiguous_station');
   }
   if(exactAreaIds.size===1){
