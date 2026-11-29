@@ -336,6 +336,13 @@ export function createTrafiklabStopResolver({apiKey,fetcher=fetch}={}){
   }
   const same=(a,b)=>typeof a==='string'&&stationLabel(a)===stationLabel(b);
   if(stockholmMetro)groups=groups.filter(group=>group.id==='740098000');
+  // Trafiklab agency_stops_275 maps SL's Skansen bus area 10217 to 740018281.
+  // Require the mapped area to be present with the exact name and bus metadata.
+  if(stationLabel(name)==='skansen'&&transportMode==='BUS'&&groups.some(group=>
+   group.id==='740018281'&&same(group.name,name)&&group.transport_modes?.includes('BUS')&&
+   group.stops.some(stop=>typeof stop.id==='string'&&stop.id.length))){
+   groups=groups.filter(group=>group.id==='740018281');
+  }
   const exact=groups.filter(s=>area(s.id)&&same(s.name,name));
   // Duplicate rows for one station area are not different locations. Combine their
   // child platforms; still reject exact-name matches across different area IDs.

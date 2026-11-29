@@ -1140,3 +1140,13 @@ test('disambiguates exact child stop names using the requested transport mode',a
  assert.deepEqual(await resolver('Blockhusudden','BUS'),{id:'740000001',stopIds:['bus']});
  await assert.rejects(resolver('Blockhusudden'),error=>error.category==='ambiguous_station');
 });
+
+test('selects the documented Skansen national stop only for an explicit bus request',async()=>{
+ const stop_groups=[
+  {id:'740018281',name:'Skansen',transport_modes:['BUS','TRAM'],stops:[{id:'sl-platform'}]},
+  {id:'740000002',name:'Skansen',transport_modes:['BUS'],stops:[{id:'other-platform'}]}
+ ];
+ const resolver=createTrafiklabStopResolver({apiKey:'fixture',fetcher:async()=>Response.json({stop_groups})});
+ assert.deepEqual(await resolver('Skansen','BUS'),{id:'740018281',stopIds:['sl-platform']});
+ await assert.rejects(resolver('Skansen'),error=>error.category==='ambiguous_station');
+});
