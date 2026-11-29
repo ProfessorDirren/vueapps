@@ -21,3 +21,15 @@ export async function queryDisruptions({provider,from,to,adapter}={}){
   return {status:DISRUPTION_STATUS.unavailable,provider,alerts:[]};
  }
 }
+
+const PORTUGUESE_ALERT_TITLES=new Map([
+ ['nytt hållplatsläge','Mudança no local da parada'],
+ ['inställd avgång','Partida cancelada'],
+ ['försenad avgång','Partida atrasada']
+]);
+
+export function formatDisruptionAlert(alert,language){
+ const title=language==='pt-BR'?PORTUGUESE_ALERT_TITLES.get(alert.title.trim().toLowerCase()):null;
+ if(title)return '⚠ '+title+(alert.description?' — Mensagem original: '+alert.description:'');
+ return '⚠ '+alert.title+(alert.description?' — '+alert.description:'');
+}

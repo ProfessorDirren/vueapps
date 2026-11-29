@@ -14,7 +14,7 @@ import {normalizeTrafficResult,COMMUT_MESSAGES,commuteLocale} from '../core/comm
 import {parseCommuteQuestion,commuteTransportMode} from '../core/commutvue-query.js';
 import {isTyresoBusCorridor,planNationalSwedenJourney,parseSwedishArrivalDeadline,parseSpanishArrivalDeadline} from '../core/commutvue-resrobot.js';
 import {formatVerifiedDepartures} from '../core/commutvue-format.js';
-import {queryDisruptions} from '../core/commutvue-disruptions.js';
+import {formatDisruptionAlert,queryDisruptions} from '../core/commutvue-disruptions.js';
 import {POST as analyzeAnimal} from '../core/anivue-vision.js';
 import {usableImage} from '../core/image-input.js';
 import {specialistPath} from '../core/specialist-tree.js';
@@ -288,7 +288,7 @@ export async function POST(request){
   const disruptions=await queryDisruptions({provider:journey.region||'unknown',from:journey.from,to:journey.to,adapter:liveAlerts?.alerts?.length?async()=>liveAlerts:hasSlStopAlertCoverage(journey,commuterMode)?args=>loadSlStopAlerts({...args,mode:commuterMode}):liveAlerts?async()=>liveAlerts:undefined});
   const currentAlerts=disruptions.alerts.filter(a=>a.status==='active'||a.status==='upcoming')
    .sort((a,b)=>Number(b.type==='cancellation')-Number(a.type==='cancellation')).slice(0,5);
-  const disruptionLines=currentAlerts.map(a=>'⚠ '+a.title+(a.description?' — '+a.description:'')).join('\n');
+  const disruptionLines=currentAlerts.map(a=>formatDisruptionAlert(a,b.language)).join('\n');
   const disruptionText=disruptionLines?'\n'+disruptionLines:'';
   const prioritizeCancellation=currentAlerts[0]?.type==='cancellation';
   const verified=live?.status==='ok';
