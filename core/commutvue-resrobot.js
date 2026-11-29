@@ -172,7 +172,12 @@ export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,
   const canonicalStop=name=>aliases.get(cleanName(name))||name;
   from=canonicalStop(from);
   to=canonicalStop(to);
+  // National stops verified by the Trafiklab bus departure boards for this corridor.
+  const busStops=busOnly&&cleanName(from)==='tyreso centrum'&&cleanName(to)==='gullmarsplan'
+   ?new Map([['tyreso centrum','740000778'],['gullmarsplan','740021705']]):null;
   const resolve=async name=>{
+   const verifiedId=busStops?.get(cleanName(name));
+   if(verifiedId)return {id:verifiedId,name};
    const stops=await lookupResRobotStops(name,{apiKey,fetchImpl});
    const stop=chooseResRobotStop(stops,name);
    if(stop||cleanName(name)!=='tyreso')return stop;
