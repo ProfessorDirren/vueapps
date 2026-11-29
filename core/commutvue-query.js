@@ -8,7 +8,7 @@ export const COMMUT_REGION_HINTS=Object.freeze({
  paris:/(?:^|[^\p{L}\p{N}])(?:paris|châtelet|chatelet|gare du nord|saint-lazare|la défense|la defense|rer\s*[a-e]|transilien)(?=$|[^\p{L}\p{N}])/iu
 });
 // Explicitly verified station names; do not treat region/city hints as station truth.
-const VERIFIED_STOCKHOLM_STATIONS=Object.freeze(['Jordbro','Handen','T-Centralen','Stockholm City','Södertälje','Märsta','Uppsala']);
+const VERIFIED_STOCKHOLM_STATIONS=Object.freeze(['Jordbro','Handen','T-Centralen','Stockholm City','Södertälje','Märsta','Uppsala','Tyresö Centrum','Gullmarsplan','Skansen','Odenplan']);
 const escapeRegex=value=>[...value].map(ch=>'.*+?^$()|[]{}\\'.includes(ch)?'\\'+ch:ch).join('');
 const expansionHints=Object.fromEntries(Object.entries(COMMUT_EXPANSION_REGIONS).map(([id,region])=>[id,new RegExp('(?:^|[^\\p{L}\\p{N}])(?:'+region.hints.map(escapeRegex).join('|')+')(?:$|[^\\p{L}\\p{N}])','iu')]));
 const ALL_REGION_HINTS=Object.freeze({...COMMUT_REGION_HINTS,...expansionHints});

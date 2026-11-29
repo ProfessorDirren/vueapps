@@ -276,3 +276,15 @@ test('Swedish bus departure compounds select BUS at multimodal stops',()=>{
   assert.equal(commuteTransportMode('Stockholm: Vilka '+noun+' från Blockhusudden är inställda?'),'BUS');
  }
 });
+
+test('COMMUTVUE asks for confirmation of misspelled bus stops',()=>{
+ for(const [original,suggested,to] of [
+  ['Tyresö Centum','Tyresö Centrum','Gullmarsplan'],
+  ['Skanssen','Skansen','Odenplan']
+ ]){
+  const trip=parseCommuteQuestion('Stockholm: nästa buss från '+original+' till '+to+'?');
+  assert.equal(trip.from,original);
+  assert.equal(trip.needsClarification,true);
+  assert.deepEqual(trip.stationSuggestions,[{role:'from',original,suggested,requiresConfirmation:true}]);
+ }
+});
