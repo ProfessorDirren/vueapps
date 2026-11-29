@@ -50,7 +50,9 @@ export function parseCommuteQuestion(question){
  const from=origin?.question||null,to=destination?.question||null;
  // Region must be grounded in an endpoint, not incidental context in the question.
  const endpointRegions=from&&to?Object.entries(ALL_REGION_HINTS).filter(([,re])=>re.test(from)||re.test(to)).map(([region])=>region):[];
- const selected=endpointRegions.length?endpointRegions:regions;
+ // The verified pair identifies Stockholm even when neither name alone does.
+ const stockholmBusPair=from&&to&&['skansen','odenplan'].every(stop=>[from.toLowerCase(),to.toLowerCase()].includes(stop));
+ const selected=endpointRegions.length?endpointRegions:regions.length?regions:stockholmBusPair?['stockholm']:[];
  const result={region:selected.length===1?selected[0]:null,from:from||null,to:to||null,needsClarification:selected.length!==1||!from||!to};
  if(from&&to&&selected.length===2&&selected.includes('stockholm')&&selected.includes('gothenburg')){result.needsClarification=false;result.unsupportedIntercity=true;}
  const corrections=[...(origin?.corrections||[]).map(c=>({role:'from',...c})),...(destination?.corrections||[]).map(c=>({role:'to',...c}))];

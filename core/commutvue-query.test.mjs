@@ -288,3 +288,12 @@ test('COMMUTVUE asks for confirmation of misspelled bus stops',()=>{
   assert.deepEqual(trip.stationSuggestions,[{role:'from',original,suggested,requiresConfirmation:true}]);
  }
 });
+
+test('the verified Skansen and Odenplan pair identifies Stockholm',()=>{
+ for(const question of ['Quando sai o próximo ônibus de Skansen para Odenplan?','När går bussen från Odenplan till Skansen?']){
+  const trip=parseCommuteQuestion(question);
+  assert.equal(trip.region,'stockholm');
+  assert.equal(trip.needsClarification,false);
+ }
+ assert.equal(parseCommuteQuestion('När går bussen från Skansen till en okänd station?').region,null);
+});
