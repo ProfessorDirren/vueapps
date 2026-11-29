@@ -160,6 +160,13 @@ export function rankResRobotTrips(trips,{earliestDeparture=false}={}){
   return [item.trip];
  });
 }
+// Trafiklab national bus stops verified for the Tyresö–Gullmarsplan corridor.
+const TYRESO_BUS_STOPS=new Map([['tyreso centrum','740000778'],['gullmarsplan','740021705']]);
+export function isTyresoBusCorridor(from,to){
+ if(!from||!to)return false;
+ const origin=cleanName(from),destination=cleanName(to);
+ return origin!==destination&&TYRESO_BUS_STOPS.has(origin)&&TYRESO_BUS_STOPS.has(destination);
+}
 export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,arriveBy=null,earliestDeparture=false,trainOnly=false,directOnly=false,busOnly=false}={}){
  if(!apiKey)return {status:'not_configured',trips:[]};
  try{
@@ -172,11 +179,9 @@ export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,
   const canonicalStop=name=>aliases.get(cleanName(name))||name;
   from=canonicalStop(from);
   to=canonicalStop(to);
-  // National stops verified by the Trafiklab bus departure boards for this corridor.
-  const busStops=busOnly&&cleanName(from)==='tyreso centrum'&&cleanName(to)==='gullmarsplan'
-   ?new Map([['tyreso centrum','740000778'],['gullmarsplan','740021705']]):null;
+  const useBusStops=busOnly&&isTyresoBusCorridor(from,to);
   const resolve=async name=>{
-   const verifiedId=busStops?.get(cleanName(name));
+   const verifiedId=useBusStops&&TYRESO_BUS_STOPS.get(cleanName(name));
    if(verifiedId)return {id:verifiedId,name};
    const stops=await lookupResRobotStops(name,{apiKey,fetchImpl});
    const stop=chooseResRobotStop(stops,name);

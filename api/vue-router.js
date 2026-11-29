@@ -12,7 +12,7 @@ import {probeRegionalStaticHead} from '../core/commutevue-regional-head-probe.js
 import {runRegionalRouterShadow,runRegionalRouterPublication} from '../core/commutevue-regional-router-shadow.js';
 import {normalizeTrafficResult,COMMUT_MESSAGES,commuteLocale} from '../core/commutvue.js';
 import {parseCommuteQuestion,commuteTransportMode} from '../core/commutvue-query.js';
-import {planNationalSwedenJourney,parseSwedishArrivalDeadline,parseSpanishArrivalDeadline} from '../core/commutvue-resrobot.js';
+import {isTyresoBusCorridor,planNationalSwedenJourney,parseSwedishArrivalDeadline,parseSpanishArrivalDeadline} from '../core/commutvue-resrobot.js';
 import {formatVerifiedDepartures} from '../core/commutvue-format.js';
 import {queryDisruptions} from '../core/commutvue-disruptions.js';
 import {POST as analyzeAnimal} from '../core/anivue-vision.js';
@@ -85,7 +85,7 @@ export async function POST(request){
   }
   // A verified timetable is appropriate for a future local journey; realtime is not.
   const jordbroCorridor=journey.from==='Jordbro'&&['Stockholm City','T-Centralen'].includes(journey.to);
-  const tyresoeBus=journey.from?.toLowerCase()==='tyresö centrum'&&journey.to?.toLowerCase()==='gullmarsplan'&&commuteTransportMode(question)==='BUS';
+  const tyresoeBus=isTyresoBusCorridor(journey.from,journey.to)&&commuteTransportMode(question)==='BUS';
   let futureScheduleDiagnostic=null;
   if(arrivalDeadline&&!arrivalDeadline.invalid&&!journey.needsClarification&&journey.region==='stockholm'&&
      (jordbroCorridor||tyresoeBus)&&process.env.RESROBOT_API_KEY){
