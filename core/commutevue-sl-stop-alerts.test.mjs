@@ -15,3 +15,17 @@ test('uses exact structured bus stop scope and active dates for SL alerts',async
  const duplicate={...message,scope:{...message.scope,stop_areas:[{id:2,name:'Nacka strand',type:'BUSTERM'}]}};
  await assert.rejects(load([message,duplicate],'Nacka strand'));
 });
+
+test('matches ferry cancellation rows in the requested direction',async()=>{
+ const message={deviation_case_id:2,modified:'2026-11-29T08:00:00Z',
+  publish:{from:'2026-11-29T08:00:00Z',upto:'2026-11-29T20:00:00Z'},
+  scope:{lines:[{designation:'14',transport_mode:'SHIP'}]},
+  message_variants:[{language:'sv',header:'Inställda avgångar',details:'Följande avgångar är inställda:\nAvgången 19:27 från Möjaström mot Sollenkroka\nAvgången 20:05 från Sollenkroka mot Möjaström'}]};
+ const load=(from,to)=>loadSlStopAlerts({from,to,mode:'BOAT',now:Date.parse('2026-11-29T10:00:00Z'),fetcher:async()=>Response.json([message])});
+ const forward=(await load('Möjaström','Sollenkroka')).alerts[0];
+ assert.equal(forward.type,'cancellation');
+ assert.match(forward.description,/19:27/);
+ assert.doesNotMatch(forward.description,/20:05/);
+ assert.match((await load('Sollenkroka','Möjaström')).alerts[0].description,/20:05/);
+ await assert.rejects(load('Möjaström','Slussen'));
+});

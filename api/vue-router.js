@@ -279,7 +279,7 @@ export async function POST(request){
   }
   // All regions use the same fail-closed disruption contract. No connected alert
   // adapter means UNKNOWN, never an invented all-clear.
-  const disruptions=await queryDisruptions({provider:journey.region||'unknown',from:journey.from,to:journey.to,adapter:liveAlerts?.alerts?.length?async()=>liveAlerts:hasSlStopAlertCoverage(journey,commuterMode)?loadSlStopAlerts:liveAlerts?async()=>liveAlerts:undefined});
+  const disruptions=await queryDisruptions({provider:journey.region||'unknown',from:journey.from,to:journey.to,adapter:liveAlerts?.alerts?.length?async()=>liveAlerts:hasSlStopAlertCoverage(journey,commuterMode)?args=>loadSlStopAlerts({...args,mode:commuterMode}):liveAlerts?async()=>liveAlerts:undefined});
   const disruptionLines=disruptions.status==='verified'&&disruptions.alerts.length
    ?disruptions.alerts.filter(a=>a.status==='active'||a.status==='upcoming').slice(0,5).map(a=>'⚠ '+a.title+(a.description?' — '+a.description:'')).join('\n')
    :'';
