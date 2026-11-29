@@ -435,6 +435,21 @@ test('Maria Spanish arrive-by routes through ResRobot and returns provider timet
  }
 });
 
+test('Swedish arrival wording keeps T-Centralen eligible for the timetable lookup',async(t)=>{
+ t.mock.method(globalThis,'fetch',async()=>({ok:true,json:async()=>({StopLocation:[]})}));
+ const oldKey=process.env.RESROBOT_API_KEY;
+ process.env.RESROBOT_API_KEY='test-key';
+ try{
+  const question='Jag vill åka pendeltåg från Jordbro till T-Centralen och vara framme senast kl 10.30 den 30 november';
+  const response=await POST(new Request('https://localhost/api/vue-router',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,language:'sv'})}));
+  const body=await response.json();
+  assert.equal(body.live_diagnostic,'resrobot_ambiguous_stop');
+  assert.deepEqual(body.departures,[]);
+ }finally{
+  if(oldKey===undefined)delete process.env.RESROBOT_API_KEY;else process.env.RESROBOT_API_KEY=oldKey;
+ }
+});
+
 test('future Spanish arrival request exposes safe ResRobot stop resolution diagnostic',async()=>{
  const oldFetch=globalThis.fetch,oldKey=process.env.RESROBOT_API_KEY;
  try{

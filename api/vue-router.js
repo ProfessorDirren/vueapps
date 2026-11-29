@@ -64,7 +64,7 @@ export async function POST(request){
  if(route.domain==='commutvue'){
   const arrivalDeadline=parseSwedishArrivalDeadline(question)||parseSpanishArrivalDeadline(question);
   // Keep the arrival constraint out of the station-name parser.
-  const routeQuestion=arrivalDeadline?question.replace(/\b(?:jag\s+vill\s+vara\s+)?(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?\d{1,2}[.:]\d{2}\s+den\s+\d{1,2}\s+\p{L}+(?:\s+\d{4})?/iu,'').trim():question;
+  const routeQuestion=arrivalDeadline?question.replace(/\b(?:och\s+)?(?:(?:jag\s+)?(?:vill|måste|ska)\s+)?(?:vara\s+)?(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?\d{1,2}[.:]\d{2}\s+den\s+\d{1,2}\s+\p{L}+(?:\s+\d{4})?/iu,'').trim():question;
   let journey=parseCommuteQuestion(routeQuestion);
   // A destination-only reply may complete the immediately preceding journey question.
   // Never infer a route from unrelated history or from an unrecognized station.
