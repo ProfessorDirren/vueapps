@@ -28,8 +28,24 @@ const PORTUGUESE_ALERT_TITLES=new Map([
  ['försenad avgång','Partida atrasada']
 ]);
 
+function translateStopRelocation(description){
+ const moved=/^Linje (\d+(?:, \d+)*(?: och \d+)?) från hållplatsläge ([A-Z]) flyttas till ([^.\n]+)\. Se anslag\.$/iu.exec(description);
+ if(moved){
+  const [,lines,position,location]=moved;
+  return 'Linhas '+lines.replace(' och ',' e ')+' do ponto '+position+' passam a sair de '+location+'. Consulte os avisos no local.';
+ }
+ const outside=/^Linje (\d+(?:, \d+)*(?: och \d+)?) avgår från läge ([A-Z]), som flyttas till utanför ([^.\n]+)\.$/iu.exec(description);
+ if(outside){
+  const [,lines,position,location]=outside;
+  return 'Linhas '+lines.replace(' och ',' e ')+' saem do ponto '+position+', que será transferido para a área externa de '+location+'.';
+ }
+ return null;
+}
+
 export function formatDisruptionAlert(alert,language){
  const title=language==='pt-BR'?PORTUGUESE_ALERT_TITLES.get(alert.title.trim().toLowerCase()):null;
+ const translated=title===PORTUGUESE_ALERT_TITLES.get('nytt hållplatsläge')?translateStopRelocation(alert.description):null;
+ if(translated)return '⚠ '+title+' — '+translated;
  if(title)return '⚠ '+title+(alert.description?' — Mensagem original: '+alert.description:'');
  return '⚠ '+alert.title+(alert.description?' — '+alert.description:'');
 }

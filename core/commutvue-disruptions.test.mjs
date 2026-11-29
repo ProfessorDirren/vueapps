@@ -1,3 +1,4 @@
+import {formatDisruptionAlert} from './commutvue-disruptions.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeDisruptions,queryDisruptions} from './commutvue-disruptions.js';
@@ -16,4 +17,11 @@ test('provider errors fail closed without leaking secrets',async()=>{
 test('rejects unverified alerts and insecure evidence URLs',()=>{
  assert.throws(()=>normalizeDisruptions({provider:'paris',sourceUrl:'http://example.org',updatedAt:'2026-11-11T18:00:00Z',alerts:[]}));
  assert.throws(()=>normalizeDisruptions({provider:'paris',sourceUrl:'https://example.org',updatedAt:'2026-11-11T18:00:00Z',alerts:[{id:'x',title:'A',type:'invented',status:'active',affectedLines:[]}]}));
+});
+
+test('Portuguese relocation text preserves lines, stop letters and locations',()=>{
+ const alert={title:'Nytt hållplatsläge',description:'Linje 873, 875 och 890 från hållplatsläge H flyttas till Bollmoravägen södra. Se anslag.'};
+ assert.match(formatDisruptionAlert(alert,'pt-BR'),/Linhas 873, 875 e 890 do ponto H.*Bollmoravägen södra/);
+ assert.match(formatDisruptionAlert({...alert,description:'Linje 816, 819, 821 och 823 Avgår från läge C, som flyttas till utanför Pressbyrån i Tyresö Centrum.'},'pt-BR'),/816, 819, 821 e 823.*ponto C.*Pressbyrån i Tyresö Centrum/);
+ assert.match(formatDisruptionAlert({...alert,description:'Gäller till på fredag.'},'pt-BR'),/Mensagem original: Gäller till på fredag/);
 });
