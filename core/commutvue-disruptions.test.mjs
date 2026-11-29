@@ -25,3 +25,9 @@ test('Portuguese relocation text preserves lines, stop letters and locations',()
  assert.match(formatDisruptionAlert({...alert,description:'Linje 816, 819, 821 och 823 Avgår från läge C, som flyttas till utanför Pressbyrån i Tyresö Centrum.'},'pt-BR'),/816, 819, 821 e 823.*ponto C.*Pressbyrån i Tyresö Centrum/);
  assert.match(formatDisruptionAlert({...alert,description:'Gäller till på fredag.'},'pt-BR'),/Mensagem original: Gäller till på fredag/);
 });
+
+test('Portuguese bus cancellation text preserves departure details and reason',()=>{
+ const alert={title:'Inställd avgång',description:'Inställd avgång för buss linje 67 mellan Skansen kl 14:06 och Odenplan pga personalbrist.'};
+ assert.equal(formatDisruptionAlert(alert,'pt-BR'),'⚠ Partida cancelada — Partida da linha de ônibus 67 de Skansen às 14:06 para Odenplan cancelada por falta de pessoal.');
+ assert.match(formatDisruptionAlert({...alert,description:'Bussen är inställd resten av kvällen.'},'pt-BR'),/Mensagem original: Bussen är inställd resten av kvällen/);
+});

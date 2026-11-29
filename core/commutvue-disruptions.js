@@ -49,9 +49,17 @@ function translateSlDelay(description){
  return 'Linha '+line+' com destino a '+destination+' está com atraso de cerca de '+minutes+' min devido a dificuldades de circulação.';
 }
 
+function translateSlCancellation(description){
+ const cancellation=/^Inställd avgång för buss linje (\d+[A-Z]?) mellan ([^.\n]+?) kl\.?\s+((?:[01]\d|2[0-3]):[0-5]\d) och ([^.\n]+?) (?:pga|på grund av) personalbrist\.$/iu.exec(description);
+ if(!cancellation)return null;
+ const [,line,origin,time,destination]=cancellation;
+ return 'Partida da linha de ônibus '+line+' de '+origin+' às '+time+' para '+destination+' cancelada por falta de pessoal.';
+}
+
 export function formatDisruptionAlert(alert,language){
  const title=language==='pt-BR'?PORTUGUESE_ALERT_TITLES.get(alert.title.trim().toLowerCase()):null;
- const translated=title===PORTUGUESE_ALERT_TITLES.get('försenad avgång')?translateSlDelay(alert.description):
+ const translated=title===PORTUGUESE_ALERT_TITLES.get('inställd avgång')?translateSlCancellation(alert.description):
+  title===PORTUGUESE_ALERT_TITLES.get('försenad avgång')?translateSlDelay(alert.description):
   title===PORTUGUESE_ALERT_TITLES.get('nytt hållplatsläge')?translateStopRelocation(alert.description):null;
  if(translated)return '⚠ '+title+' — '+translated;
  if(title)return '⚠ '+title+(alert.description?' — Mensagem original: '+alert.description:'');
