@@ -1,6 +1,6 @@
 /** Shared VUECORE input-language detection. Conservative: retain UI locale when uncertain. */
 const markers=Object.freeze({
- 'pt-BR':["você", "vocês", "português", "brasileiro", "obrigado", "obrigada", "cachorro", "cachorra", "doente", "ajuda", "preciso", "gostaria", "estou", "quanto", "pode", "fazer", "frango", "forno", "receita", "cozinhar", "ônibus", "trem", "trens", "estação", "próximo", "próxima", "metrô", "horário", "funciona", "não", "meu", "minha", "onde", "saída", "chegada", "atraso", "respirar", "freios", "língua", "quero"],
+ 'pt-BR':["você", "vocês", "português", "brasileiro", "obrigado", "obrigada", "cachorro", "cachorra", "doente", "ajuda", "preciso", "gostaria", "estou", "quanto", "pode", "fazer", "faço", "frango", "forno", "receita", "cozinhar", "ônibus", "trem", "trens", "estação", "próximo", "próxima", "metrô", "horário", "funciona", "não", "meu", "minha", "onde", "saída", "chegada", "atraso", "respirar", "freios", "língua", "quero"],
  it:['ciao','come','posso','usare','italiano','italiana','grazie','aiuto','vorrei','bisogno','quando','dove','perché'],
  sv:['hur','länge','ska','från','till','nästa','kycklingen','ugnen','varmluftsugnen','vilken','bussen','försenad','min','hund','svårt','andas','när','går','buss','tåg','tåget','pendeltåg','förseningar','station','avgår','var','är','trafiken'],
  en:['how','long','should','from','next','chicken','oven','when','does','train','where','please','bus','departure','late','station','is','the','today'],

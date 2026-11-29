@@ -13,6 +13,7 @@ const escapeRegex=value=>[...value].map(ch=>'.*+?^$()|[]{}\\'.includes(ch)?'\\'+
 const expansionHints=Object.fromEntries(Object.entries(COMMUT_EXPANSION_REGIONS).map(([id,region])=>[id,new RegExp('(?:^|[^\\p{L}\\p{N}])(?:'+region.hints.map(escapeRegex).join('|')+')(?:$|[^\\p{L}\\p{N}])','iu')]));
 const ALL_REGION_HINTS=Object.freeze({...COMMUT_REGION_HINTS,...expansionHints});
 const PATTERNS=[
+ /\b(?:ir|viajar)\s+(?:de|da|do)\s+(.+?)\s+(?:para|até)\s+(.+?)\s+de\s+(?:ônibus|trem|metrô)(?=$|[?.!,])/iu,
  /(?<![\p{L}\p{N}])(?:trem|trens|ônibus|metrô)\s+(?:de|da|do)\s+(.+?)\s+(?:para|até)\s+(.+?)(?=[?.!,]|$)/iu,
  // Turkish proper-noun case suffixes: Jordbro'dan Stockholm City'ye (from ... to ...).
  /([\p{L}][\p{L}\p{N} -]*?)['’](?:dan|den|tan|ten)\s+([\p{L}][\p{L}\p{N} -]*?)['’](?:a|e|ya|ye)(?=\s|[?.!,]|$)/iu,
