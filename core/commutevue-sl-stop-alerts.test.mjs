@@ -29,3 +29,13 @@ test('matches ferry cancellation rows in the requested direction',async()=>{
  assert.match((await load('Sollenkroka','Möjaström')).alerts[0].description,/20:05/);
  await assert.rejects(load('Möjaström','Slussen'));
 });
+
+test('shows a bus cancellation from a line-scoped notice for the exact direction',async()=>{
+ const message={deviation_case_id:3,modified:'2026-11-29T11:00:00Z',
+  publish:{from:'2026-11-29T11:00:00Z',upto:'2026-11-29T14:00:00Z'},
+  scope:{lines:[{designation:'67',transport_mode:'BUS'}]},
+  message_variants:[{language:'sv',header:'Inställd avgång',details:'Inställd avgång för buss linje 67 mellan Skansen kl 14:06 och Odenplan pga personalbrist.'}]};
+ const load=(from,to)=>loadSlStopAlerts({from,to,now:Date.parse('2026-11-29T12:00:00Z'),fetcher:async()=>Response.json([message])});
+ assert.equal((await load('Skansen','Odenplan')).alerts[0].type,'cancellation');
+ await assert.rejects(load('Odenplan','Skansen'));
+});
