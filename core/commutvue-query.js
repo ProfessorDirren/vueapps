@@ -68,7 +68,7 @@ export function parseCommuteQuestion(question){
 export function commuteTransportMode(question){
  const q=String(question||'');
  const modes=[
-  ['BOAT',/\b(?:färj(?:a|an|or|orna)|pendelbåt(?:en|ar)?|båt(?:en|ar|arna)|ferry|boat)\b/iu],
+  ['BOAT',/\b(?:färj(?:a|an|or|orna)|pendelbåt(?:en|ar)?|båt(?:en|ar|arna|trafik)?|ferry|boat)\b/iu],
   ['TRAM',/\b(?:spårvagn(?:en|ar|arna)?|tram(?:s)?)\b/iu],
   ['METRO',/\b(?:tunnelban(?:a|an)|t-bana(?:n)?|metro|subway)\b|(?<![\p{L}\p{N}])metrô(?![\p{L}\p{N}])/iu],
   ['BUS',/\b(?:buss(?:en|ar|arna|avgång(?:en|ar|arna)?)?|expressbuss(?:en|ar)?|regionalbuss(?:en|ar)?|bus(?:es)?)\b|(?<![\p{L}\p{N}])ônibus(?![\p{L}\p{N}])/iu],

@@ -219,3 +219,7 @@ test('Italian VUEAPPS help bypasses unrelated favorite specialist',()=>{
 test('routes Swedish questions about the definite plural of bus departures',()=>{
  assert.equal(routeQuestion('Stockholm: Är någon av bussavgångarna från Blockhusudden till Liljevalchs/Gröna Lund inställd?').domain,'commutvue');
 });
+
+test('routes a Swedish Waxholmsbolaget boat cancellation question to travel',()=>{
+ assert.equal(routeQuestion('Stockholm: Är Waxholmsbolagets båt från Möjaström till Sollenkroka inställd i kväll?').domain,'commutvue');
+});
