@@ -98,7 +98,11 @@ export async function POST(request){
     apiKey:process.env.RESROBOT_API_KEY,busOnly:true,earliestDeparture:true,departureWindow:{date,start,end}
    }):null;
    const available=schedule?.status==='schedule_available';
-   const rows=available?schedule.trips.map(trip=>trip.departure.slice(11,16)+' '+trip.legs[0].from+' → '+trip.arrival.slice(11,16)+' '+trip.legs.at(-1).to):[];
+   const rows=available?schedule.trips.map(trip=>{
+    const lines=trip.legs.filter(leg=>leg.mode!=='WALK').map(leg=>leg.publicLine);
+    const service=lines.length&&lines.every(Boolean)?' · Buss '+lines.join(' → '):'';
+    return trip.departure.slice(11,16)+' '+trip.legs[0].from+' → '+trip.arrival.slice(11,16)+' '+trip.legs.at(-1).to+service;
+   }):[];
    const answer=available?'Tidtabell '+date+' kl. '+start+'–'+end+' (realtid ej verifierad):\n'+rows.join('\n'):
     valid?'Jag kunde inte verifiera avgångar i tidtabellen för det önskade tidsintervallet.':'Ange en giltig avgångstid, till exempel 11.00.';
    return respond(200,{domain:'commutvue',answer,kind:available?'verified_schedule':'local_guidance',verified:false,evidence_status:available?'schedule_verified':'schedule_unavailable',live_diagnostic:schedule?.status??'not_attempted',departures:[],source_url:available?'https://www.trafiklab.se/':null,updated_at:null,disruptions:{status:'unknown',alerts:[]},clarify:!valid,region:journey.region,workspace:'./?vue=commutvue#vue-router'});

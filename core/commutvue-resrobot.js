@@ -22,7 +22,10 @@ export function normalizeResRobotLeg(leg){
  const departure=origin?.date&&origin?.time?origin.date+'T'+origin.time:null;
  const arrival=destination?.date&&destination?.time?destination.date+'T'+destination.time:null;
  if(!origin?.name||!destination?.name||!departure||!arrival)return null;
- return {from:origin.name,to:destination.name,departure,arrival,mode:leg.Product?.[0]?.catOut||leg.Product?.catOut||(/^walk$/i.test(String(leg.type||''))?'WALK':null),serviceId:resRobotServiceIdentity(leg)};
+ const products=Array.isArray(leg.Product)?leg.Product:[leg.Product];
+ const displayNumber=products.length===1?products[0]?.displayNumber:null;
+ const publicLine=typeof displayNumber==='string'&&/^\d{1,5}[A-Z]?$/.test(displayNumber.trim())?displayNumber.trim():null;
+ return {from:origin.name,to:destination.name,departure,arrival,mode:leg.Product?.[0]?.catOut||leg.Product?.catOut||(/^walk$/i.test(String(leg.type||''))?'WALK':null),serviceId:resRobotServiceIdentity(leg),...(publicLine?{publicLine}:{})};
 }
 export function normalizeResRobotTrips(payload){
  if(payload?.errorCode)return [];
