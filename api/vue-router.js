@@ -65,7 +65,8 @@ export async function POST(request){
   const arrivalDeadline=parseSwedishArrivalDeadline(question)||parseSpanishArrivalDeadline(question);
   // Keep the arrival constraint out of the station-name parser.
   const routeQuestion=arrivalDeadline?question.replace(/\b(?:och\s+)?(?:(?:jag\s+)?(?:vill|måste|ska)\s+)?(?:vara\s+)?(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?\d{1,2}[.:]\d{2}\s+(?:(?:idag|i dag)\b|den\s+\d{1,2}\s+\p{L}+(?:\s+\d{4})?)/iu,'').trim():question;
-  let journey=parseCommuteQuestion(routeQuestion);
+  const aroundTime=!arrivalDeadline&&/\s+runt\s+(?:kl\.?\s*)?(\d{1,2})[.:](\d{2})\s*(?:\?)?$/iu.exec(routeQuestion);
+  let journey=parseCommuteQuestion(aroundTime?routeQuestion.slice(0,aroundTime.index):routeQuestion);
   // A destination-only reply may complete the immediately preceding journey question.
   // Never infer a route from unrelated history or from an unrecognized station.
   if(!journey.from&&!journey.to&&Array.isArray(b.history)&&b.history.length){
@@ -86,6 +87,22 @@ export async function POST(request){
   // A verified timetable is appropriate for a future local journey; realtime is not.
   const jordbroCorridor=journey.from==='Jordbro'&&['Stockholm City','T-Centralen'].includes(journey.to);
   const tyresoeBus=isTyresoBusCorridor(journey.from,journey.to)&&commuteTransportMode(question)==='BUS';
+  if(aroundTime&&!journey.needsClarification){
+   const hour=Number(aroundTime[1]),minute=Number(aroundTime[2]);
+   const target=hour*60+minute;
+   const valid=hour<24&&minute<60;
+   const clock=value=>String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+   const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'short'}).format(new Date());
+   const start=clock(Math.max(0,target-15)),end=clock(Math.min(1439,target+15));
+   const schedule=valid&&tyresoeBus?await planNationalSwedenJourney(journey.from,journey.to,{
+    apiKey:process.env.RESROBOT_API_KEY,busOnly:true,earliestDeparture:true,departureWindow:{date,start,end}
+   }):null;
+   const available=schedule?.status==='schedule_available';
+   const rows=available?schedule.trips.map(trip=>trip.departure.slice(11,16)+' '+trip.legs[0].from+' → '+trip.arrival.slice(11,16)+' '+trip.legs.at(-1).to):[];
+   const answer=available?'Tidtabell '+date+' kl. '+start+'–'+end+' (realtid ej verifierad):\n'+rows.join('\n'):
+    valid?'Jag kunde inte verifiera avgångar i tidtabellen för det önskade tidsintervallet.':'Ange en giltig avgångstid, till exempel 11.00.';
+   return respond(200,{domain:'commutvue',answer,kind:available?'verified_schedule':'local_guidance',verified:false,evidence_status:available?'schedule_verified':'schedule_unavailable',live_diagnostic:schedule?.status??'not_attempted',departures:[],source_url:available?'https://www.trafiklab.se/':null,updated_at:null,disruptions:{status:'unknown',alerts:[]},clarify:!valid,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
+  }
   let futureScheduleDiagnostic=null;
   if(arrivalDeadline&&!arrivalDeadline.invalid&&!journey.needsClarification&&journey.region==='stockholm'&&
      (jordbroCorridor||tyresoeBus)&&process.env.RESROBOT_API_KEY){

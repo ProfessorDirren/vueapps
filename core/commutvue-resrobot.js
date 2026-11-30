@@ -99,12 +99,13 @@ export function parseSpanishArrivalDeadline(question){
  const clock=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
  return {date:isoDate,time:clock,cutoff:isoDate+'T'+clock,explicitYear:true};
 }
-export async function planResRobotTrip(fromId,toId,{apiKey,fetchImpl=fetch,arriveBy=null,earliestDeparture=false,trainOnly=false,directOnly=false}={}){
+export async function planResRobotTrip(fromId,toId,{apiKey,fetchImpl=fetch,arriveBy=null,departureWindow=null,earliestDeparture=false,trainOnly=false,directOnly=false}={}){
  if(!apiKey)throw new Error('resrobot_not_configured');
  if(!fromId||!toId)throw new Error('missing_stop_id');
  const url=new URL(BASE+'/trip');
  url.searchParams.set('originId',fromId);
  url.searchParams.set('destId',toId);
+ if(departureWindow){url.searchParams.set('date',departureWindow.date);url.searchParams.set('time',departureWindow.start);}
  if(arriveBy){url.searchParams.set('date',arriveBy.date);url.searchParams.set('time',arriveBy.time);url.searchParams.set('searchForArrival','1');}
  url.searchParams.set('format','json');
  url.searchParams.set('accessId',apiKey);
@@ -167,7 +168,7 @@ export function isTyresoBusCorridor(from,to){
  const origin=cleanName(from),destination=cleanName(to);
  return origin!==destination&&TYRESO_BUS_STOPS.has(origin)&&TYRESO_BUS_STOPS.has(destination);
 }
-export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,arriveBy=null,earliestDeparture=false,trainOnly=false,directOnly=false,busOnly=false}={}){
+export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,arriveBy=null,departureWindow=null,earliestDeparture=false,trainOnly=false,directOnly=false,busOnly=false}={}){
  if(!apiKey)return {status:'not_configured',trips:[]};
  try{
   // Expand established station abbreviations before the provider lookup.
@@ -195,11 +196,12 @@ export async function planNationalSwedenJourney(from,to,{apiKey,fetchImpl=fetch,
   if(!origin||!destination)return {status:'ambiguous_stop',trips:[]};
   // A resolved identical stop ID is not a journey; never request or display one.
   if(origin.id===destination.id)return {status:'same_stop',trips:[]};
-  const trips=await planResRobotTrip(origin.id,destination.id,{apiKey,fetchImpl,arriveBy});
+  const trips=await planResRobotTrip(origin.id,destination.id,{apiKey,fetchImpl,arriveBy,departureWindow});
   const ranked=rankResRobotTrips(trips,{earliestDeparture}).filter(trip=>{
    const travelLegs=trip.legs.filter(leg=>leg.mode!=='WALK'&&cleanName(leg.from)!==cleanName(leg.to));
    return (!directOnly||travelLegs.length===1)&&(!busOnly||travelLegs.length>0&&travelLegs.every(leg=>/^(?:BLT|BRE|BXB|BAX)$/.test(leg.mode||'')))&&(!trainOnly||travelLegs.length>0&&travelLegs.every(leg=>/^J[A-Z]{2}$/.test(leg.mode||'')));
   }).filter(trip=>!arriveBy||(trip.arrival.slice(0,16)<=arriveBy.cutoff&&trip.arrival.slice(0,10)===arriveBy.date&&(!arriveBy.notBefore||trip.departure.slice(0,19)>=arriveBy.notBefore)));
+  if(departureWindow)ranked.splice(0,ranked.length,...ranked.filter(trip=>trip.departure.slice(0,10)===departureWindow.date&&trip.departure.slice(11,16)>=departureWindow.start&&trip.departure.slice(11,16)<=departureWindow.end));
   // For an arrive-by request, lead with the latest feasible departure rather than
   // the shortest-duration trip. Preserve the existing ranking for other queries.
   if(arriveBy)ranked.sort((a,b)=>b.departure.localeCompare(a.departure)||a.arrival.localeCompare(b.arrival));
