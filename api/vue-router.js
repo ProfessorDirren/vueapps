@@ -13,7 +13,7 @@ import {runRegionalRouterShadow,runRegionalRouterPublication} from '../core/comm
 import {normalizeTrafficResult,COMMUT_MESSAGES,commuteLocale} from '../core/commutvue.js';
 import {parseCommuteQuestion,commuteTransportMode} from '../core/commutvue-query.js';
 import {isTyresoBusCorridor,planNationalSwedenJourney,parseSwedishArrivalDeadline,parseSpanishArrivalDeadline} from '../core/commutvue-resrobot.js';
-import {formatVerifiedDepartures} from '../core/commutvue-format.js';
+import {formatVerifiedDepartures,verifiedDepartureStatus} from '../core/commutvue-format.js';
 import {formatDisruptionAlert,queryDisruptions} from '../core/commutvue-disruptions.js';
 import {POST as analyzeAnimal} from '../core/anivue-vision.js';
 import {usableImage} from '../core/image-input.js';
@@ -333,7 +333,8 @@ export async function POST(request){
    // GTFS service times can exceed 24:00; show the clock time without inventing a delay.
    const scheduledParts=typeof d.scheduledDeparture==='string'?d.scheduledDeparture.split(':'):[];
    const scheduled=scheduledParts.length===3&&/^[0-9]{2,3}$/.test(scheduledParts[0])?String(Number(scheduledParts[0])%24).padStart(2,'0')+':'+scheduledParts[1]:'—';
-   return d.line+' · '+d.destination+' · '+regionalDetails.scheduled+' '+scheduled+' · '+regionalDetails.predicted+' '+regionalClock.format(new Date(d.predictedDeparture))+(d.predictedArrival?' · '+(arrivalLabels[b.language]||arrivalLabels.en)+' '+regionalClock.format(new Date(d.predictedArrival)):'')+(d.delayMinutes===null?' · '+regionalDetails.delay:d.delayMinutes>0?' · '+COMMUT_MESSAGES[commuteLocale(b.language)][7]+' '+d.delayMinutes+' min':'');
+   const status=verifiedDepartureStatus(d,b.language)||regionalDetails.delay;
+   return status+' · '+d.line+' · '+d.destination+' · '+regionalDetails.scheduled+' '+scheduled+' · '+regionalDetails.predicted+' '+regionalClock.format(new Date(d.predictedDeparture))+(d.predictedArrival?' · '+(arrivalLabels[b.language]||arrivalLabels.en)+' '+regionalClock.format(new Date(d.predictedArrival)):'');
   }).join('\n')+'\n'+regionalDetails.source:'';
   const scheduledLabels={'pt-BR':'Partidas verificadas no horário oficial (sem dados em tempo real):',en:'Verified timetable departures (not real-time):',es:'Salidas verificadas del horario (no en tiempo real):',sv:'Verifierade tidtabellsavgångar (inte realtid):',hi:'सत्यापित समय-सारणी प्रस्थान (रीयल-टाइम नहीं):','zh-CN':'已核实的时刻表发车时间（非实时）：',ru:'Подтверждённые отправления по расписанию (не в реальном времени):',ar:'مواعيد المغادرة المؤكدة وفق الجدول (ليست بيانات فورية):',el:'Επαληθευμένες αναχωρήσεις βάσει προγράμματος (όχι σε πραγματικό χρόνο):',tr:'Doğrulanmış tarifeli kalkışlar (gerçek zamanlı değil):',fa:'حرکت‌های تأییدشده طبق برنامه (نه اطلاعات لحظه‌ای):',fr:'Départs vérifiés selon les horaires (pas en temps réel) :'};
   // A timetable-only response cannot establish whether a train is delayed.
