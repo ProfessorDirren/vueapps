@@ -303,3 +303,13 @@ test('Swedish status alternatives after a destination are not part of its statio
  assert.equal(parseCommuteQuestion(question).to,'Stockholm City');
  assert.equal(parseCommuteQuestion('Är pendeltåget från Jordbro till Stockholm City i tid eller inställt?').to,'Stockholm City');
 });
+
+test('Swedish on-time questions keep both station names in either direction',()=>{
+ for(const [from,to] of [['Jordbro','Stockholm City'],['Stockholm City','Jordbro']]){
+  for(const time of ['nu','just nu']){
+   const journey=parseCommuteQuestion(`Är pendeltågen från ${from} till ${to} i tid ${time}?`);
+   assert.equal(journey.from,from);
+   assert.equal(journey.to,to);
+  }
+ }
+});
