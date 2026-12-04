@@ -13,7 +13,7 @@ test('realistic brain stays facing the viewer and respects reduced motion',()=>{
  assert.ok(animation);
  const angles=[...animation.matchAll(/rotateY\((-?\d+)deg\)/g)].map(match=>Number(match[1]));
  assert.ok(angles.some(angle=>angle<0)&&angles.some(angle=>angle>0));
- assert.ok(angles.every(angle=>Math.abs(angle)<=30));
+ assert.ok(angles.every(angle=>Math.abs(angle)>=35&&Math.abs(angle)<=40));
  assert.match(html,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(html,/\.vue-brain-core,\.vue-brain-orbit,\.vue-brain-glint \{ animation:none; \}/);
 });
