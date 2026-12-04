@@ -223,3 +223,13 @@ test('routes Swedish questions about the definite plural of bus departures',()=>
 test('routes a Swedish Waxholmsbolaget boat cancellation question to travel',()=>{
  assert.equal(routeQuestion('Stockholm: Är Waxholmsbolagets båt från Möjaström till Sollenkroka inställd i kväll?').domain,'commutvue');
 });
+
+test('unmatched standalone requests do not inherit COMMUTVUE, while station follow-ups do',async()=>{
+ const question='Jag har en okänd pryl som behöver rengöras. Vad ska jag köpa?';
+ const response=await POST(req({question,language:'sv',previous:'commutvue'}));
+ const result=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(result.domain,null);
+ assert.equal(result.clarify,true);
+ assert.equal(routeQuestion('Stockholm City','commutvue').domain,'commutvue');
+});
