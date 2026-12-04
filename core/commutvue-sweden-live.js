@@ -129,6 +129,11 @@ export function createVerifiedSwedenAdapter({apiKey,fetcher=fetch,resolveStop,no
   // commuter rail: COMMUTEVUE also serves bus, metro, tram, taxi and boat.
   // Unknown/missing modes fail closed because their service type is unverified.
   const supportedModes=new Set(['BUS','METRO','TRAIN','TRAM','TAXI','BOAT']);
+  const evidenceTier=row=>{
+   if(row?.canceled===true||row?.departureCanceled===true)return 0;
+   if(row?.is_realtime!==true)return 1;
+   return Number.isFinite(swedishTime(row.realtime))?0:2;
+  };
   const candidates=board.departures.filter(row=>{
    const mode=String(row?.route?.transport_mode||'').toUpperCase();
    return supportedModes.has(mode)&&(!requestedMode||mode===requestedMode)&&originStopIds.has(row?.stop?.id);
@@ -142,7 +147,7 @@ export function createVerifiedSwedenAdapter({apiKey,fetcher=fetch,resolveStop,no
    const southboundA=directionTier(a)===2;
    const southboundB=directionTier(b)===2;
    if(southboundA!==southboundB)return Number(southboundA)-Number(southboundB);
-   const tier=Number(b?.is_realtime===true||b?.canceled===true||b?.departureCanceled===true)-Number(a?.is_realtime===true||a?.canceled===true||a?.departureCanceled===true);
+   const tier=evidenceTier(a)-evidenceTier(b);
    if(tier)return tier;
    const directionPriority=directionTier(a)-directionTier(b);
    if(directionPriority)return directionPriority;
@@ -160,8 +165,10 @@ export function createVerifiedSwedenAdapter({apiKey,fetcher=fetch,resolveStop,no
    const realtime=d.is_realtime===true;
    // Reject stale/far-future departures before spending a Trips API request.
    const scheduled=swedishTime(d.scheduled),expected=realtime?swedishTime(d.realtime):NaN;
-   if(realtime&&!boardCancelled&&Number.isFinite(scheduled)&&!Number.isFinite(expected))realtimeTimestampMissing++;
-   const departureTime=realtime&&!boardCancelled?expected:scheduled;
+   const missingExpected=realtime&&!boardCancelled&&!Number.isFinite(expected);
+   if(missingExpected&&Number.isFinite(scheduled))realtimeTimestampMissing++;
+   // Trips can confirm a cancellation even when the board omits the predicted time.
+   const departureTime=realtime&&!boardCancelled&&!missingExpected?expected:scheduled;
    if(!Number.isFinite(scheduled)||!Number.isFinite(departureTime)||departureTime<now()-120000||departureTime>now()+4*60*60*1000)continue;
    const line=String(d.route?.designation||d.route?.name||'').trim();
    const direction=String(d.route?.direction||d.route?.destination?.name||'').trim();
@@ -229,8 +236,8 @@ export function createVerifiedSwedenAdapter({apiKey,fetcher=fetch,resolveStop,no
    const j=matches.length===1?matches[0]:-1;
    if(i<0)tripOriginMissing++;
    if(j>i&&i>=0){verifiedDestinationCalls++;if(realtime&&realtimeStopSequenceModes[String(details.route?.transport_mode_code??'unknown')])realtimeStopSequenceModes[String(details.route?.transport_mode_code??'unknown')].destination_matched++;}
-   if(realtime&&i<0)realtimeOriginMissing++;
-   else if(realtime&&j<=i){
+   if(realtime&&!missingExpected&&i<0)realtimeOriginMissing++;
+   else if(realtime&&!missingExpected&&j<=i){
     realtimeDestinationMissing++;
     if(matches.length>1)continue;
     const destinationCalls=calls.map((call,k)=>({call,k})).filter(({call})=>destinationStopIds.has(call?.stop?.id)||(call?.stop?.area_id===destination&&area(destination)&&typeof call?.stop?.name==='string'&&call.stop.name.trim().toLocaleLowerCase('sv')===destinationCallName));
@@ -239,10 +246,10 @@ export function createVerifiedSwedenAdapter({apiKey,fetcher=fetch,resolveStop,no
     else if(calls.some(call=>typeof call?.stop?.name==='string'&&call.stop.name.trim().toLocaleLowerCase('sv')===destinationCallName))destinationNamedStopSeen++;
     else {realtimeDestinationAbsent++;if(i>=0)originPresentWithoutDestination++;if(calls.some(call=>call?.stop?.name?.trim().toLocaleLowerCase('sv')==='stockholm city'))cityNamedStopSeen++;if(direction.toLocaleLowerCase('sv').includes(String(to).toLocaleLowerCase('sv')))destinationNameInDirection++;if(direction.toLocaleLowerCase('sv').includes('stockholm city'))cityNameInDirection++;}
    }
-   else if(realtime&&calls[i].is_realtime!==true)realtimeCallFlagMissing++;
+   else if(realtime&&!missingExpected&&i>=0&&calls[i].is_realtime!==true)realtimeCallFlagMissing++;
    if(i<0||j<=i)continue;
    const cancelled=boardCancelled||calls[i].canceled===true||calls[i].departureCanceled===true||calls[j].canceled===true||calls[j].arrivalCanceled===true;
-   if(realtime&&!cancelled&&calls[i].is_realtime!==true)continue;
+   if(realtime&&!cancelled&&(missingExpected||calls[i].is_realtime!==true))continue;
    // When Trips supplies origin timestamps, they must agree with the departure board.
    // Otherwise the two provider responses do not verify the same timing evidence.
    const originCall=calls[i];

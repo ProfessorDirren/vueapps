@@ -524,7 +524,8 @@ test('Trafiklab cancellation flags apply only to journeys with verified station 
  for(const [label,changedBoard,changedTrip] of [
   ['board departureCanceled',{...board,departures:[{...departure,departureCanceled:true,realtime:null,is_realtime:false}]},details],
   ['origin departureCanceled',board,{...details,calls:details.calls.map((c,i)=>i===0?{...c,departureCanceled:true}:c)}],
-  ['destination arrivalCanceled',board,{...details,calls:details.calls.map((c,i)=>i===1?{...c,arrivalCanceled:true}:c)}]
+  ['destination arrivalCanceled',board,{...details,calls:details.calls.map((c,i)=>i===1?{...c,arrivalCanceled:true}:c)}],
+  ['destination arrivalCanceled without realtime prediction',{...board,departures:[{...departure,realtime:null}]},{...details,calls:details.calls.map((c,i)=>i===1?{...c,arrivalCanceled:true}:c)}]
  ]){
   const result=await queryCommute({provider:'stockholm',from:'Jordbro',to:'Stockholm City',adapter:make(changedBoard,changedTrip)});
   assert.equal(result.status,'ok',label);
