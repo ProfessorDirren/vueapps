@@ -297,3 +297,9 @@ test('the verified Skansen and Odenplan pair identifies Stockholm',()=>{
  }
  assert.equal(parseCommuteQuestion('När går bussen från Skansen till en okänd station?').region,null);
 });
+
+test('Swedish status alternatives after a destination are not part of its station name',()=>{
+ const question='Är nästa pendeltåg från Jordbro till Stockholm City i tid, försenat eller inställt? Visa avgångstid, beräknad ankomst och när realtidskällan senast uppdaterades.';
+ assert.equal(parseCommuteQuestion(question).to,'Stockholm City');
+ assert.equal(parseCommuteQuestion('Är pendeltåget från Jordbro till Stockholm City i tid eller inställt?').to,'Stockholm City');
+});
