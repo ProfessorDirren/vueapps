@@ -326,17 +326,19 @@ export async function POST(request){
   };
   // Destination arrivals are optional and must originate from the same authenticated
   // regional trip update; never derive them from the timetable or journey duration.
-  const arrivalLabels={'pt-BR':'Chegada prevista em tempo real a Stockholm City',sv:'Realtidsprognos ankomst Stockholm City',en:'Real-time predicted arrival Stockholm City',es:'Llegada prevista en tiempo real a Stockholm City',fr:'Arrivée prévue en temps réel à Stockholm City',it:'Arrivo previsto in tempo reale a Stockholm City',hi:'Stockholm City पर रीयल-टाइम अनुमानित आगमन','zh-CN':'Stockholm City 实时预计到达',ru:'Прогноз прибытия Stockholm City в реальном времени',ar:'الوصول المتوقع في الوقت الفعلي إلى Stockholm City',el:'Προβλεπόμενη άφιξη σε πραγματικό χρόνο Stockholm City',tr:'Stockholm City gerçek zamanlı tahmini varış',fa:'زمان پیش‌بینی‌شده رسیدن به Stockholm City'};
+  const arrivalLabels={'pt-BR':'Chegada prevista a Stockholm City',sv:'Beräknad ankomst Stockholm City',en:'Expected arrival at Stockholm City',es:'Llegada prevista a Stockholm City',fr:'Arrivée prévue à Stockholm City',it:'Arrivo previsto a Stockholm City',hi:'Stockholm City पर अनुमानित आगमन','zh-CN':'预计抵达 Stockholm City',ru:'Ожидаемое прибытие в Stockholm City',ar:'الوصول المتوقع إلى Stockholm City',el:'Προβλεπόμενη άφιξη Stockholm City',tr:'Stockholm City tahmini varış',fa:'زمان پیش‌بینی‌شده رسیدن به Stockholm City'};
   const regionalDetails=regionalDetailLabels[b.language]||regionalDetailLabels.en;
   const regionalClock=new Intl.DateTimeFormat(b.language==='sv'?'sv-SE':'en-GB',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit'});
-  const regionalAnswer=regionalVerified?(regionalPublished.departures.some(d=>d.predictedArrival)?({sv:'Realtidsuppdaterade avgångar (ankomst visas endast när verifierad):',en:'Regional real-time departures (arrival shown only when verified):','pt-BR':'Partidas regionais em tempo real (chegada exibida somente quando confirmada):',es:'Salidas en tiempo real (llegada mostrada solo si está verificada):',fr:'Départs en temps réel (arrivée affichée uniquement si vérifiée) :',it:'Partenze in tempo reale (arrivo mostrato solo se verificato):'}[b.language]||'Regional real-time departures (arrival shown only when verified):'):(regionalLabels[b.language]||regionalLabels.en))+'\n'+regionalPublished.departures.map(d=>{
+  const regionalAnswer=regionalVerified?(regionalPublished.departures.some(d=>d.predictedArrival)?'':(regionalLabels[b.language]||regionalLabels.en)+'\n\n')+regionalPublished.departures.map(d=>{
    // GTFS service times can exceed 24:00; show the clock time without inventing a delay.
    const scheduledParts=typeof d.scheduledDeparture==='string'?d.scheduledDeparture.split(':'):[];
    const scheduled=scheduledParts.length===3&&/^[0-9]{2,3}$/.test(scheduledParts[0])?String(Number(scheduledParts[0])%24).padStart(2,'0')+':'+scheduledParts[1]:'—';
    const status=verifiedDepartureStatus(d,b.language)||regionalDetails.delay;
    const departure=regionalClock.format(new Date(d.predictedDeparture));
-   const lines=[status+' · '+d.line+' → '+d.destination,regionalDetails.predicted+' '+departure+' ('+regionalDetails.scheduled+' '+scheduled+')'];
-   if(d.predictedArrival)lines.push((arrivalLabels[b.language]||arrivalLabels.en)+' '+regionalClock.format(new Date(d.predictedArrival)));
+   const arrival=d.predictedArrival?regionalClock.format(new Date(d.predictedArrival)):'';
+   const timing=regionalDetails.predicted+' '+departure+(arrival?' → '+(arrivalLabels[b.language]||arrivalLabels.en)+' '+arrival:'');
+   const lines=[timing+' · '+status,d.line+' → '+d.destination];
+   if(scheduled!=='—'&&scheduled!==departure)lines.push(regionalDetails.scheduled+' '+scheduled);
    return lines.join('\n');
   }).join('\n\n')+'\n\n'+regionalDetails.source:'';
 
