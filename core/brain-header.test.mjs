@@ -7,10 +7,13 @@ test('VUECORE header loads realistic optimized image, not SVG cone or emoji',()=
  assert.doesNotMatch(html,/src="\.\/assets\/vue-brain\.svg"/);
  assert.ok(statSync(new URL('../assets/vue-brain-realistic.webp',import.meta.url)).size>1000);
 });
-test('realistic brain completes a full rotation and respects reduced motion',()=>{
- assert.match(html,/animation:vue-brain-turn 12s linear infinite/);
- assert.match(html,/@keyframes vue-brain-turn \{ 0% \{ transform:rotateY\(0deg\)/);
- assert.match(html,/100% \{ transform:rotateY\(360deg\)/);
+test('realistic brain stays facing the viewer and respects reduced motion',()=>{
+ assert.match(html,/animation:vue-brain-turn 12s ease-in-out infinite/);
+ const animation=html.match(/@keyframes vue-brain-turn \{([\s\S]*?)\n    \}/)?.[1];
+ assert.ok(animation);
+ const angles=[...animation.matchAll(/rotateY\((-?\d+)deg\)/g)].map(match=>Number(match[1]));
+ assert.ok(angles.some(angle=>angle<0)&&angles.some(angle=>angle>0));
+ assert.ok(angles.every(angle=>Math.abs(angle)<=30));
  assert.match(html,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(html,/\.vue-brain-core,\.vue-brain-orbit,\.vue-brain-glint \{ animation:none; \}/);
 });
