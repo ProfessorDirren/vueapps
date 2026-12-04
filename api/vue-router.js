@@ -334,8 +334,12 @@ export async function POST(request){
    const scheduledParts=typeof d.scheduledDeparture==='string'?d.scheduledDeparture.split(':'):[];
    const scheduled=scheduledParts.length===3&&/^[0-9]{2,3}$/.test(scheduledParts[0])?String(Number(scheduledParts[0])%24).padStart(2,'0')+':'+scheduledParts[1]:'—';
    const status=verifiedDepartureStatus(d,b.language)||regionalDetails.delay;
-   return status+' · '+d.line+' · '+d.destination+' · '+regionalDetails.scheduled+' '+scheduled+' · '+regionalDetails.predicted+' '+regionalClock.format(new Date(d.predictedDeparture))+(d.predictedArrival?' · '+(arrivalLabels[b.language]||arrivalLabels.en)+' '+regionalClock.format(new Date(d.predictedArrival)):'');
-  }).join('\n')+'\n'+regionalDetails.source:'';
+   const departure=regionalClock.format(new Date(d.predictedDeparture));
+   const lines=[status+' · '+d.line+' → '+d.destination,regionalDetails.predicted+' '+departure+' ('+regionalDetails.scheduled+' '+scheduled+')'];
+   if(d.predictedArrival)lines.push((arrivalLabels[b.language]||arrivalLabels.en)+' '+regionalClock.format(new Date(d.predictedArrival)));
+   return lines.join('\n');
+  }).join('\n\n')+'\n\n'+regionalDetails.source:'';
+
   const scheduledLabels={'pt-BR':'Partidas verificadas no horário oficial (sem dados em tempo real):',en:'Verified timetable departures (not real-time):',es:'Salidas verificadas del horario (no en tiempo real):',sv:'Verifierade tidtabellsavgångar (inte realtid):',hi:'सत्यापित समय-सारणी प्रस्थान (रीयल-टाइम नहीं):','zh-CN':'已核实的时刻表发车时间（非实时）：',ru:'Подтверждённые отправления по расписанию (не в реальном времени):',ar:'مواعيد المغادرة المؤكدة وفق الجدول (ليست بيانات فورية):',el:'Επαληθευμένες αναχωρήσεις βάσει προγράμματος (όχι σε πραγματικό χρόνο):',tr:'Doğrulanmış tarifeli kalkışlar (gerçek zamanlı değil):',fa:'حرکت‌های تأییدشده طبق برنامه (نه اطلاعات لحظه‌ای):',fr:'Départs vérifiés selon les horaires (pas en temps réel) :'};
   // A timetable-only response cannot establish whether a train is delayed.
   const delayUnknown={'pt-BR':'Sem dados em tempo real, não é possível confirmar atrasos.',en:'Delay status cannot be determined without real-time data.',sv:'Utan realtidsdata går det inte att bekräfta om någon avgång är försenad.',es:'No se puede determinar si hay retrasos sin datos en tiempo real.',fr:'Impossible de déterminer les retards sans données en temps réel.',hi:'रीयल-टाइम डेटा के बिना देरी की पुष्टि नहीं की जा सकती।','zh-CN':'没有实时数据，无法确定列车是否晚点。',ru:'Без данных в реальном времени нельзя определить задержку.',ar:'لا يمكن تحديد التأخير دون بيانات فورية.',el:'Δεν είναι δυνατό να διαπιστωθεί καθυστέρηση χωρίς δεδομένα πραγματικού χρόνου.',tr:'Gerçek zamanlı veri olmadan gecikme belirlenemez.',fa:'بدون دادهٔ لحظه‌ای نمی‌توان تأخیر را تعیین کرد.'};
