@@ -38,9 +38,15 @@ const guitarFeatureLabels={
  tr:'Elektro gitar|Altı tel|Humbucker manyetik|Tek kontrol düğmesi|Sabit köprü|Kompakt gövde',
  fa:'گیتار الکتریک|شش سیم|پیکاپ هامباکر|یک پیچ تنظیم|پل ثابت|بدنهٔ جمع‌وجور'
 };
+const possibleGearMatch={
+ en:'Likely model',sv:'Trolig modell',es:'Modelo probable',fr:'Modèle probable',
+ it:'Modello probabile','pt-BR':'Modelo provável',hi:'संभावित मॉडल',
+ 'zh-CN':'可能的型号',ru:'Вероятная модель',ar:'الطراز المحتمل',
+ el:'Πιθανό μοντέλο',tr:'Olası model',fa:'مدل احتمالی'
+};
 const gearPhotoFormat={format:{type:'json_schema',name:'gear_photo_overview',strict:true,schema:{
- type:'object',properties:{objectType:{type:'string',enum:['guitar','other']},answer:{type:'string'},guitarFeatures:{type:'array',items:{type:'string',enum:guitarFeatures}}},
- required:['objectType','answer','guitarFeatures'],additionalProperties:false
+ type:'object',properties:{objectType:{type:'string',enum:['guitar','other']},answer:{type:'string'},catalogMatch:{type:'string',enum:['chiquita','none']},guitarFeatures:{type:'array',items:{type:'string',enum:guitarFeatures}}},
+ required:['objectType','answer','catalogMatch','guitarFeatures'],additionalProperties:false
 }}};
 const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 function redisConfig(){return process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN?{url:process.env.UPSTASH_REDIS_REST_URL,token:process.env.UPSTASH_REDIS_REST_TOKEN}:{url:process.env.KV_REST_API_URL,token:process.env.KV_REST_API_TOKEN}}
@@ -86,7 +92,7 @@ export async function POST(request){
  const platformHelp=/\bvueapps\b/iu.test(b.question)&&/\b(?:use|using|how|come|usare|italiano|lingua|language|språk|använda|hur|cómo|usar|utiliser|comment)\b/iu.test(b.question)?'Verified platform facts for this request: VUEAPPS is the website at https://vueapps.se. The main portal provides a language selector, a free-text question box and photo/video controls. CORE-VUE routes questions to specialists including ANY-VUE (general questions) and COMMUTE-VUE (public transport). The portal language selector includes English, Italian (Italiano) and Brazilian Portuguese (Português (Brasil)), among other languages. Users can choose Italiano or Português (Brasil) directly in the portal and ask questions in that language. A saved favourite specialist does not override an explicitly different topic. Explain these known features concretely in the selected language. Do not invent a support department, documentation, settings pages or features not established here.': '';
  const musicGearPhoto=b.domain==='musicgearvue'&&Boolean(b.image);
  const gearPhotoOverview=musicGearPhoto&&Object.values(ROUTER_TEXT).some(labels=>b.question.trim()===labels[24]);
- const overviewGuidance=gearPhotoOverview?'Classify the object first. If it is a guitar or guitar headstock, set objectType to guitar and leave answer empty. Populate guitarFeatures only with clearly visible features from the schema. Omit any uncertain feature. Otherwise set objectType to other and put the localized analysis in answer.':'';
+ const overviewGuidance=gearPhotoOverview?'Classify the object first. If it is a guitar or guitar headstock, set objectType to guitar and leave answer empty. Populate guitarFeatures only with clearly visible features from the schema. Omit any uncertain feature. Evaluate the documented Chiquita Travel Guitar reference (https://www.erlewineguitars.com/pgs/chiquita.htm): a small flared triangular body with a pinched waist, short wide headstock with three tuners per side, one bridge humbucker and one control. Its marking is CHIQUITA with smaller TRAVEL GUITAR below; the lettering may be sideways in a tall photo. Set catalogMatch to chiquita only if the visible marking supports both lines and the shape and hardware also match. Do not equate any travel guitar with Chiquita and do not infer maker, version, year or originality. If evidence is weak or conflicting use none. Otherwise for a non-guitar set objectType to other, use catalogMatch none and put the localized analysis in answer.':'';
  const identificationGuidance=musicGearPhoto?[
   'Describe the visible instrument or equipment first. Transcribe a maker or model marking only when the complete marking is large, sharp, and upright in a close view.',
   'A small, sideways or stylized headstock logo in a full-instrument photo is insufficient. In that case omit any candidate spelling, maker and model based on the logo, and ask for one sharp upright close-up of the marking.',
@@ -101,7 +107,9 @@ export async function POST(request){
   if(!Array.isArray(overview.guitarFeatures))return json(502,{error:'Invalid photo overview.'});
   const labels=guitarFeatureLabels[b.language].split('|');
   const visible=guitarFeatures.flatMap((feature,index)=>overview.guitarFeatures.includes(feature)?['• '+labels[index]]:[]);
-  answer=[visible.join('\n'),guitarPhotoSummary[b.language]].filter(Boolean).join('\n\n');
+  const chiquita=overview.catalogMatch==='chiquita'&&['compact_body','humbucker','single_knob'].every(feature=>overview.guitarFeatures.includes(feature));
+  const match=chiquita?possibleGearMatch[b.language]+' · Chiquita Travel Guitar':'';
+  answer=[match,visible.join('\n'),guitarPhotoSummary[b.language]].filter(Boolean).join('\n\n');
  }else answer=overview.answer.trim();
  }
  if(!answer||answer.length>8000||obviousIdentifier(answer))return json(502,{error:'Invalid follow-up.'});return json(200,{answer,kind:'ai_unverified',verified:false,evidence_status:'not_live_verified',followup_scheduled:false})}catch{return json(502,{error:'Follow-up unavailable. Your saved case is unchanged.'})}
