@@ -23,7 +23,7 @@ test('all four apps have complete VUECORE language content, media, and correct p
  const keys=Object.keys(UI.en).sort();
  for(const language of LANGUAGES){assert.deepEqual(Object.keys(UI[language]).sort(),keys);for(const value of Object.values(UI[language]))assert.ok(value.trim())}
  for(const [id,domain]of Object.entries(DOMAINS)){
-  const page=readFileSync(new URL('../'+id+'.html',import.meta.url),'utf8');assert.match(page,/<html lang="en">/);assert.match(page,/id="photo"/);assert.match(page,/id="video"/);assert.match(page,/apps\/tools\.js/);assert.ok(portal.includes('href="./'+id+'.html"'));
+  const page=readFileSync(new URL('../'+id+'.html',import.meta.url),'utf8');assert.match(page,/<html lang="en">/);assert.match(page,/id="photo"/);assert.match(page,/id="video"/);assert.match(page,/apps\/tools\.js/);assert.ok(portal.includes('href="./?vue='+id+'#vue-router"'));
   for(const language of LANGUAGES){assert.ok(page.includes('value="'+language+'"'));assert.ok(domain.locales[language].title);assert.ok(domain.locales[language].note);assert.equal(domain.locales[language].types.length,domain.locales.en.types.length)}
  }
  assert.doesNotMatch(portal,/Future concept|Framtida koncept|Concepto futuro/);

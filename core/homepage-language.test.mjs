@@ -25,7 +25,7 @@ test("English is default for first-time visitors and explicit language persists 
 test("homepage hero and navigation retain brand and product promises",()=>{
  assert.match(html,/VUEAPPS\.se/);
  assert.match(html,/THE PORTAL TO KNOWLEDGE/);
- assert.match(html,/href="\.\/anyvue\.html"/);
+ assert.match(html,/href="\.\/\?vue=anyvue#vue-router"/);
  assert.match(html,/href="\.\/\?vue=anivue#vue-router"/);
 });
 
