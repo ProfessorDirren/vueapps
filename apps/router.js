@@ -47,7 +47,15 @@ Object.assign(previousAnswerNotices,{
  fa:'پاسخ قبلی (زبان اصلی؛ ترجمه نشده)'
 });
 function updateAnswerLanguageNotices(){for(const article of $('vue-router-replies').querySelectorAll('article[data-answer-language]')){const lang=article.dataset.answerLanguage;let notice=article.querySelector('[data-original-language-notice]');if(lang===document.documentElement.lang){notice?.remove();continue}if(!notice){notice=document.createElement('p');notice.dataset.originalLanguageNotice='';notice.setAttribute('role','note');article.insertBefore(notice,article.firstChild)}notice.textContent=(previousAnswerNotices[document.documentElement.lang]||previousAnswerNotices.en)+(lang==='und'?'':' · '+lang.toUpperCase());}}
-function render(){updateAnswerLanguageNotices();for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);$('vue-router-send').textContent=t()[photo?20:0];$('vue-router-specialist').textContent=active&&!photo?t()[7]+' · '+vueTitle(active.domain):'';$('vue-router-favorite').textContent=readFavorite(favoritesStorage).favorite?t()[13]+' · '+vueTitle(readFavorite(favoritesStorage).favorite):'';}
+function render(){updateAnswerLanguageNotices();for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);const send=$('vue-router-send');
+send.textContent=t()[photo?20:0];
+if(photo){
+ const photoAction=$('vue-router-photo-action');
+ if(send.parentElement!==photoAction)photoAction.append(send);
+}else{
+ const status=$('vue-router-status');
+ if(send.nextElementSibling!==status)status.before(send);
+}$('vue-router-specialist').textContent=active&&!photo?t()[7]+' · '+vueTitle(active.domain):'';$('vue-router-favorite').textContent=readFavorite(favoritesStorage).favorite?t()[13]+' · '+vueTitle(readFavorite(favoritesStorage).favorite):'';}
 const replyTimestampLabels={
  en:['Question','Answer','Traffic data updated','Traffic data update time not supplied'],
  sv:['Fråga ställd','Svar mottaget','Trafikdata uppdaterad','Ingen uppdateringstid från trafikleverantören'],
