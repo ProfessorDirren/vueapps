@@ -18,6 +18,9 @@
     h1 { font-size: clamp(42px, 7vw, 76px); letter-spacing: -2px; margin: 20px 0; }
     .hero { text-align: center; padding: 48px 16px 60px; border: 1px solid #29404a; border-radius: 24px; background: radial-gradient(ellipse at 50% 0%, #1b3c43 0%, #10242e 48%, #0b1720 100%); }
     /* Keep the four media actions together on desktop, but wrap safely on narrow screens. */
+    #vue-router-photo-drop { margin:0 0 16px;padding:12px;border:1px dashed #527c85;border-radius:10px;text-align:center;color:#c3e4e6; }
+    #vue-router-photo-drop[data-dragging] { border-color:#70d6bb;background:#16404a;color:#fff; }
+    @media (hover:none) and (pointer:coarse) { #vue-router-photo-drop { display:none; } }
     #vue-router-photo-action:not(:empty) { margin-top:12px; }
     #vue-router-photo-progress:not([hidden]) { display:flex;align-items:center;gap:10px;margin:12px 0;color:#aff9ee;font-weight:bold; }
     #vue-router-photo-progress img { width:32px;height:32px;object-fit:contain;animation:vue-brain-turn 1.8s ease-in-out infinite; }
@@ -282,6 +285,7 @@
           <button id="vue-router-video-record" type="button" style="margin:8px;padding:12px 20px;border:1px solid #70d6bb;border-radius:10px;background:#70d6bb;color:#0b1720;font:inherit;font-weight:bold;cursor:pointer">Record a Video</button>
           <button id="vue-router-video-choose" type="button" style="margin:8px;padding:12px 20px;border:1px solid #70d6bb;border-radius:10px;background:#70d6bb;color:#0b1720;font:inherit;font-weight:bold;cursor:pointer">Choose a Video</button>
         </div>
+        <p id="vue-router-photo-drop">Drop an image here</p>
         <input id="vue-router-video-record-file" type="file" accept="video/mp4,video/webm,video/quicktime" capture="environment" hidden>
         <input id="vue-router-video-choose-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
         <div id="vue-router-video-panel" hidden style="margin-top:14px">

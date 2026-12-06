@@ -24,6 +24,12 @@ if(requestedSpecialist&&isRegisteredSpecialist(requestedSpecialist)){
  active={domain:requestedSpecialist,memory:m,caseId:null};
  window.addEventListener('load',()=>input?.focus({preventScroll:true}),{once:true});
 }
+const photoDropLabels={
+ en:'Drop an image here',sv:'Släpp en bild här',es:'Suelta una imagen aquí',
+ fr:'Déposez une image ici',it:'Trascina un’immagine qui','pt-BR':'Solte uma imagem aqui',
+ hi:'यहाँ एक चित्र छोड़ें','zh-CN':'将一张图片拖到这里',ru:'Перетащите сюда изображение',
+ ar:'أفلت صورة هنا',el:'Αποθέστε μια εικόνα εδώ',tr:'Bir görseli buraya bırakın',fa:'یک تصویر اینجا رها کنید'
+};
 const photoProgressLabels={
  en:'Analysing the photo…',sv:'Analyserar bilden…',es:'Analizando la foto…',
  fr:'Analyse de la photo…',it:'Analisi della foto…','pt-BR':'Analisando a foto…',
@@ -47,7 +53,7 @@ Object.assign(previousAnswerNotices,{
  fa:'پاسخ قبلی (زبان اصلی؛ ترجمه نشده)'
 });
 function updateAnswerLanguageNotices(){for(const article of $('vue-router-replies').querySelectorAll('article[data-answer-language]')){const lang=article.dataset.answerLanguage;let notice=article.querySelector('[data-original-language-notice]');if(lang===document.documentElement.lang){notice?.remove();continue}if(!notice){notice=document.createElement('p');notice.dataset.originalLanguageNotice='';notice.setAttribute('role','note');article.insertBefore(notice,article.firstChild)}notice.textContent=(previousAnswerNotices[document.documentElement.lang]||previousAnswerNotices.en)+(lang==='und'?'':' · '+lang.toUpperCase());}}
-function render(){updateAnswerLanguageNotices();for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);const send=$('vue-router-send');
+function render(){updateAnswerLanguageNotices();$('vue-router-photo-drop').textContent=photoDropLabels[document.documentElement.lang]||photoDropLabels.en;for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);const send=$('vue-router-send');
 send.textContent=t()[photo?20:0];
 if(photo){
  const photoAction=$('vue-router-photo-action');
@@ -106,8 +112,29 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 window.addEventListener('pageshow',()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
 
 function clearPhoto(){photo=null;$('vue-router-photo-preview').removeAttribute('src');$('vue-router-photo-panel').hidden=true;$('vue-router-photo-public').checked=false;for(const id of ['vue-router-camera-file','vue-router-gallery-file'])$(id).value='';render()}
-async function choosePhoto(event){if(busy||loadingPhoto)return;const file=event.target.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)||file.size>10*1024*1024){$('vue-router-status').textContent=t()[23];event.target.value='';return}let objectUrl;loadingPhoto=true;$('vue-router-send').disabled=true;$('vue-router-status').textContent=t()[4];try{objectUrl=URL.createObjectURL(file);const img=new Image();img.src=objectUrl;await img.decode();if(img.naturalWidth<128||img.naturalHeight<128||img.naturalWidth*img.naturalHeight>100000000)throw Error();const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/jpeg',0.85);if(data.length>4*1024*1024)throw Error();photo=data;$('vue-router-photo-preview').src=data;$('vue-router-photo-panel').hidden=false;$('vue-router-photo-public').checked=false;$('vue-router-status').textContent='';render();const consent=$('vue-router-photo-public');const consentLabel=consent.closest('label')||consent;consentLabel.scrollIntoView({behavior:'smooth',block:'center'});consent.focus({preventScroll:true})}catch{$('vue-router-status').textContent=t()[23];$('vue-router-photo-panel').hidden=true;}finally{if(objectUrl)URL.revokeObjectURL(objectUrl);loadingPhoto=false;$('vue-router-send').disabled=false}}
-for(const id of ['vue-router-camera-file','vue-router-gallery-file'])$(id).onchange=choosePhoto;
+async function choosePhoto(file){if(busy||loadingPhoto||!file)return;if(!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)||file.size>10*1024*1024){$('vue-router-status').textContent=t()[23];return}let objectUrl;loadingPhoto=true;$('vue-router-send').disabled=true;$('vue-router-status').textContent=t()[4];try{objectUrl=URL.createObjectURL(file);const img=new Image();img.src=objectUrl;await img.decode();if(img.naturalWidth<128||img.naturalHeight<128||img.naturalWidth*img.naturalHeight>100000000)throw Error();const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/jpeg',0.85);if(data.length>4*1024*1024)throw Error();photo=data;$('vue-router-photo-preview').src=data;$('vue-router-photo-panel').hidden=false;$('vue-router-photo-public').checked=false;$('vue-router-status').textContent='';render();const consent=$('vue-router-photo-public');const consentLabel=consent.closest('label')||consent;consentLabel.scrollIntoView({behavior:'smooth',block:'center'});consent.focus({preventScroll:true})}catch{$('vue-router-status').textContent=t()[23];}finally{if(objectUrl)URL.revokeObjectURL(objectUrl);loadingPhoto=false;$('vue-router-send').disabled=false}}
+for(const id of ['vue-router-camera-file','vue-router-gallery-file'])$(id).onchange=event=>{
+ const file=event.target.files?.[0];
+ event.target.value='';
+ void choosePhoto(file);
+};
+const photoDrop=$('vue-router-photo-drop');
+photoDrop.addEventListener('dragover',event=>{
+ if(!event.dataTransfer?.types.includes('Files'))return;
+ event.preventDefault();
+ event.dataTransfer.dropEffect=busy||loadingPhoto?'none':'copy';
+ if(!busy&&!loadingPhoto)photoDrop.setAttribute('data-dragging','');
+});
+photoDrop.addEventListener('dragleave',()=>photoDrop.removeAttribute('data-dragging'));
+photoDrop.addEventListener('drop',event=>{
+ const files=event.dataTransfer?.files;
+ if(!files?.length)return;
+ event.preventDefault();
+ photoDrop.removeAttribute('data-dragging');
+ if(busy||loadingPhoto)return;
+ if(files.length!==1){$('vue-router-status').textContent=t()[23];return}
+ void choosePhoto(files[0]);
+});
 $('vue-router-camera').onclick=()=>{if(!busy&&!loadingPhoto)$('vue-router-camera-file').click()};$('vue-router-gallery').onclick=()=>{if(!busy&&!loadingPhoto)$('vue-router-gallery-file').click()};$('vue-router-photo-remove').onclick=()=>{if(!busy&&!loadingPhoto)clearPhoto()};
 
 
