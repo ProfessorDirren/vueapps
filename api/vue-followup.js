@@ -22,9 +22,25 @@ const guitarPhotoSummary={
  tr:'Fotoğrafta bir gitar görünüyor. Bu görüntüden üreticiyi veya modeli doğrulayamıyorum. Tanımlamak için işaretin net, düz bir yakın çekimini gönderin ya da üzerindeki yazıyı aktarın.',
  fa:'به نظر می‌رسد تصویر یک گیتار را نشان می‌دهد. سازنده یا مدل از این عکس قابل تأیید نیست. برای شناسایی، عکس واضح و مستقیم از نشان بفرستید یا نوشتهٔ آن را تایپ کنید.'
 };
+const guitarFeatures=['electric','six_strings','humbucker','single_knob','fixed_bridge','compact_body'];
+const guitarFeatureLabels={
+ en:'Electric guitar|Six strings|Humbucker pickup|One control knob|Fixed bridge|Compact body',
+ sv:'Elgitarr|Sex strängar|Humbucker-mick|En kontrollratt|Fast stall|Kompakt kropp',
+ es:'Guitarra eléctrica|Seis cuerdas|Pastilla humbucker|Un mando|Puente fijo|Cuerpo compacto',
+ fr:'Guitare électrique|Six cordes|Micro humbucker|Un bouton de réglage|Chevalet fixe|Corps compact',
+ it:'Chitarra elettrica|Sei corde|Pickup humbucker|Una manopola|Ponte fisso|Corpo compatto',
+ 'pt-BR':'Guitarra elétrica|Seis cordas|Captador humbucker|Um botão de controle|Ponte fixa|Corpo compacto',
+ hi:'इलेक्ट्रिक गिटार|छह तार|हम्बकर पिकअप|एक नियंत्रण नॉब|फिक्स्ड ब्रिज|छोटी बॉडी',
+ 'zh-CN':'电吉他|六根琴弦|双线圈拾音器|一个控制旋钮|固定琴桥|紧凑琴身',
+ ru:'Электрогитара|Шесть струн|Звукосниматель хамбакер|Один регулятор|Фиксированный бридж|Компактный корпус',
+ ar:'غيتار كهربائي|ستة أوتار|لاقط هامباكر|مقبض تحكم واحد|جسر ثابت|جسم مدمج',
+ el:'Ηλεκτρική κιθάρα|Έξι χορδές|Μαγνήτης humbucker|Ένα ρυθμιστικό|Σταθερή γέφυρα|Μικρό σώμα',
+ tr:'Elektro gitar|Altı tel|Humbucker manyetik|Tek kontrol düğmesi|Sabit köprü|Kompakt gövde',
+ fa:'گیتار الکتریک|شش سیم|پیکاپ هامباکر|یک پیچ تنظیم|پل ثابت|بدنهٔ جمع‌وجور'
+};
 const gearPhotoFormat={format:{type:'json_schema',name:'gear_photo_overview',strict:true,schema:{
- type:'object',properties:{objectType:{type:'string',enum:['guitar','other']},answer:{type:'string'}},
- required:['objectType','answer'],additionalProperties:false
+ type:'object',properties:{objectType:{type:'string',enum:['guitar','other']},answer:{type:'string'},guitarFeatures:{type:'array',items:{type:'string',enum:guitarFeatures}}},
+ required:['objectType','answer','guitarFeatures'],additionalProperties:false
 }}};
 const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 function redisConfig(){return process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN?{url:process.env.UPSTASH_REDIS_REST_URL,token:process.env.UPSTASH_REDIS_REST_TOKEN}:{url:process.env.KV_REST_API_URL,token:process.env.KV_REST_API_TOKEN}}
@@ -70,7 +86,7 @@ export async function POST(request){
  const platformHelp=/\bvueapps\b/iu.test(b.question)&&/\b(?:use|using|how|come|usare|italiano|lingua|language|språk|använda|hur|cómo|usar|utiliser|comment)\b/iu.test(b.question)?'Verified platform facts for this request: VUEAPPS is the website at https://vueapps.se. The main portal provides a language selector, a free-text question box and photo/video controls. CORE-VUE routes questions to specialists including ANY-VUE (general questions) and COMMUTE-VUE (public transport). The portal language selector includes English, Italian (Italiano) and Brazilian Portuguese (Português (Brasil)), among other languages. Users can choose Italiano or Português (Brasil) directly in the portal and ask questions in that language. A saved favourite specialist does not override an explicitly different topic. Explain these known features concretely in the selected language. Do not invent a support department, documentation, settings pages or features not established here.': '';
  const musicGearPhoto=b.domain==='musicgearvue'&&Boolean(b.image);
  const gearPhotoOverview=musicGearPhoto&&Object.values(ROUTER_TEXT).some(labels=>b.question.trim()===labels[24]);
- const overviewGuidance=gearPhotoOverview?'Classify the object first. If it is a guitar or guitar headstock, set objectType to guitar and leave answer empty. Otherwise set objectType to other and put the localized analysis in answer.':'';
+ const overviewGuidance=gearPhotoOverview?'Classify the object first. If it is a guitar or guitar headstock, set objectType to guitar and leave answer empty. Populate guitarFeatures only with clearly visible features from the schema. Omit any uncertain feature. Otherwise set objectType to other and put the localized analysis in answer.':'';
  const identificationGuidance=musicGearPhoto?[
   'Describe the visible instrument or equipment first. Transcribe a maker or model marking only when the complete marking is large, sharp, and upright in a close view.',
   'A small, sideways or stylized headstock logo in a full-instrument photo is insufficient. In that case omit any candidate spelling, maker and model based on the logo, and ask for one sharp upright close-up of the marking.',
@@ -81,7 +97,12 @@ export async function POST(request){
  try{const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.CORE_VUE_MODEL||process.env.ANTIQVUE_MODEL||'gpt-4.1-mini',store:false,instructions,input:b.image||video?[{role:'user',content:[{type:'input_text',text:b.question+'\nCurrent owner-reported fields (unverified):\n'+JSON.stringify(fields)+context},...(b.image?[{type:'input_image',image_url:b.image,detail:musicGearPhoto?'high':'auto'}]:video.images.map(image_url=>({type:'input_image',image_url,detail:'low'})))]}]:b.question+'\nCurrent owner-reported fields (unverified):\n'+JSON.stringify(fields)+context,...(gearPhotoOverview?{text:gearPhotoFormat}:{}),max_output_tokens:1800}),signal:AbortSignal.timeout(45000)});if(!r.ok)return json(502,{error:'Follow-up provider unavailable.'});const data=await r.json();if(data.status!=='completed')return json(502,{error:'Follow-up incomplete.'});let answer=(data.output||[]).filter(x=>x.type==='message').flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('\n').trim();if(gearPhotoOverview){
  const overview=JSON.parse(answer);
  if(!['guitar','other'].includes(overview?.objectType)||typeof overview.answer!=='string')return json(502,{error:'Invalid photo overview.'});
- answer=overview.objectType==='guitar'?guitarPhotoSummary[b.language]:overview.answer.trim();
+ if(overview.objectType==='guitar'){
+  if(!Array.isArray(overview.guitarFeatures))return json(502,{error:'Invalid photo overview.'});
+  const labels=guitarFeatureLabels[b.language].split('|');
+  const visible=guitarFeatures.flatMap((feature,index)=>overview.guitarFeatures.includes(feature)?['• '+labels[index]]:[]);
+  answer=[visible.join('\n'),guitarPhotoSummary[b.language]].filter(Boolean).join('\n\n');
+ }else answer=overview.answer.trim();
  }
  if(!answer||answer.length>8000||obviousIdentifier(answer))return json(502,{error:'Invalid follow-up.'});return json(200,{answer,kind:'ai_unverified',verified:false,evidence_status:'not_live_verified',followup_scheduled:false})}catch{return json(502,{error:'Follow-up unavailable. Your saved case is unchanged.'})}
 }
