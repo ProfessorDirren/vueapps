@@ -28,3 +28,14 @@ test('reply creates question and answer elements in strict mode and preserves th
 test('router hides redundant workspace deep link when specialist already answers inside VUECORE',()=>{
  assert.match(source,/link\.hidden=!data\.workspace\|\|data\.workspace\.startsWith\('\.\/\?vue='\)&&data\.workspace\.endsWith\('#vue-router'\)/);
 });
+
+test('answer renders paired bold markers and treats embedded HTML as literal text',()=>{
+ const children=[];
+ const element={append(value){children.push(value)}};
+ const document={createElement(tag){return {tag}}};
+ vm.runInNewContext(`${extract('renderAnswer','reply')}; renderAnswer(element,'1. **Gain and EQ:** <img src=x>');`,{element,document});
+ assert.equal(children[0],'1. ');
+ assert.equal(children[1].tag,'b');
+ assert.equal(children[1].textContent,'Gain and EQ:');
+ assert.equal(children[2],' <img src=x>');
+});
