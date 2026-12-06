@@ -68,12 +68,17 @@ function redisConfig(){return process.env.UPSTASH_REDIS_REST_URL&&process.env.UP
 export function ready(){const c=redisConfig();return !!(process.env.OPENAI_API_KEY&&c.url&&c.token)}
 export async function budget(namespace='antiqvue'){
  if(!['antiqvue','anivue'].includes(namespace))return false;
+ const denied=reason=>{console.warn('vue_analysis_budget',namespace,reason);return false};
  const limit=Number((namespace==='anivue'?process.env.ANIVUE_DAILY_MODEL_CALL_LIMIT:process.env.ANTIQVUE_DAILY_MODEL_CALL_LIMIT)||40);
- if(!Number.isSafeInteger(limit)||limit<1||limit>10000)return false;
+ if(!Number.isSafeInteger(limit)||limit<1||limit>10000)return denied('invalid_limit');
  const script="local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],172800) end; return n";
- try{const c=redisConfig();const u=new URL(c.url);if(u.protocol!=='https:')return false;
+ try{const c=redisConfig();const u=new URL(c.url);if(u.protocol!=='https:')return denied('invalid_store_protocol');
  const r=await fetch(u.origin,{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify(['EVAL',script,'1',namespace+':global:'+new Date().toISOString().slice(0,10)]),signal:AbortSignal.timeout(3500)});
- if(!r.ok)return false;const d=await r.json();return Number.isInteger(d.result)&&d.result<=limit}catch{return false}
+ if(!r.ok)return denied('store_http_'+r.status);
+ const d=await r.json();
+ if(!Number.isInteger(d.result)||d.result<1)return denied('invalid_counter');
+ return d.result<=limit||denied('daily_limit_reached');
+ }catch{return denied('store_request_failed')}
 }
 export function validImage(image){
  if(typeof image!=='string'||image.length>4*1024*1024+64)return false;
