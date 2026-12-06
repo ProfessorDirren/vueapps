@@ -44,6 +44,21 @@ const possibleGearMatch={
  'zh-CN':'可能的型号',ru:'Вероятная модель',ar:'الطراز المحتمل',
  el:'Πιθανό μοντέλο',tr:'Olası model',fa:'مدل احتمالی'
 };
+const chiquitaConfirmation={
+ en:'The shape and hardware match the catalog reference. A photo of the back of the headstock or the serial number would help distinguish the version and date.',
+ sv:'Formen och hårdvaran stämmer med katalogreferensen. En bild på baksidan av gitarrhuvudet eller serienumret kan hjälpa till att fastställa version och år.',
+ es:'La forma y los herrajes coinciden con la referencia del catálogo. Una foto del reverso de la pala o el número de serie puede ayudar a distinguir la versión y el año.',
+ fr:'La forme et l’accastillage correspondent à la référence du catalogue. Une photo du dos de la tête ou le numéro de série peut aider à préciser la version et l’année.',
+ it:'La forma e l’hardware corrispondono alla foto di catalogo. Una foto del retro della paletta o il numero di serie può aiutare a distinguere versione e anno.',
+ 'pt-BR':'O formato e as ferragens correspondem à referência de catálogo. Uma foto do verso do headstock ou o número de série pode ajudar a identificar a versão e o ano.',
+ hi:'आकार और हार्डवेयर कैटलॉग की तस्वीर से मेल खाते हैं। गिटार के हेडस्टॉक के पीछे की तस्वीर या सीरियल नंबर से संस्करण और वर्ष पहचानने में मदद मिल सकती है।',
+ 'zh-CN':'外形和硬件与目录参考图相符。琴头背面的照片或序列号有助于区分版本和年份。',
+ ru:'Форма и фурнитура совпадают с образцом из каталога. Фото обратной стороны головки грифа или серийный номер помогут уточнить версию и год.',
+ ar:'يتوافق الشكل والمكوّنات مع صورة الكتالوج. قد تساعد صورة لظهر رأس الغيتار أو الرقم التسلسلي في تحديد الإصدار والسنة.',
+ el:'Το σχήμα και τα εξαρτήματα ταιριάζουν με την εικόνα του καταλόγου. Μια φωτογραφία της πίσω πλευράς της κεφαλής ή ο σειριακός αριθμός μπορεί να βοηθήσει στον προσδιορισμό της έκδοσης και του έτους.',
+ tr:'Şekil ve donanım katalog görseliyle eşleşiyor. Gitar kafasının arkasının fotoğrafı veya seri numarası, sürümü ve yılı belirlemeye yardımcı olabilir.',
+ fa:'شکل و قطعات با تصویر مرجع کاتالوگ هم‌خوانی دارند. عکس پشت سردسته یا شمارهٔ سریال می‌تواند به تشخیص نسخه و سال کمک کند.'
+};
 const gearPhotoFormat={format:{type:'json_schema',name:'gear_photo_overview',strict:true,schema:{
  type:'object',properties:{objectType:{type:'string',enum:['guitar','other']},answer:{type:'string'},catalogMatch:{type:'string',enum:['chiquita','none']},guitarFeatures:{type:'array',items:{type:'string',enum:guitarFeatures}}},
  required:['objectType','answer','catalogMatch','guitarFeatures'],additionalProperties:false
@@ -110,7 +125,7 @@ export async function POST(request){
   const visible=guitarFeatures.flatMap((feature,index)=>overview.guitarFeatures.includes(feature)?['• '+labels[index]]:[]);
   const chiquita=overview.catalogMatch==='chiquita'&&['humbucker','single_knob'].every(feature=>overview.guitarFeatures.includes(feature));
   const match=chiquita?possibleGearMatch[b.language]+' · Chiquita Travel Guitar':'';
-  answer=[match,visible.join('\n'),guitarPhotoSummary[b.language]].filter(Boolean).join('\n\n');
+  answer=[match,visible.join('\n'),chiquita?chiquitaConfirmation[b.language]:guitarPhotoSummary[b.language]].filter(Boolean).join('\n\n');
  }else answer=overview.answer.trim();
  }
  if(!answer||answer.length>8000||obviousIdentifier(answer))return json(502,{error:'Invalid follow-up.'});return json(200,{answer,kind:'ai_unverified',verified:false,evidence_status:'not_live_verified',followup_scheduled:false})}catch{return json(502,{error:'Follow-up unavailable. Your saved case is unchanged.'})}
