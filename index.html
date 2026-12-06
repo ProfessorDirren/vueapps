@@ -135,9 +135,22 @@
     .gd-specialists a:hover,.gd-specialists a:focus-visible { border-color:#55dcd1;background:#123945;outline-offset:2px; }
     .gd-specialists a[aria-current="page"] { border-color:#53e3d7;background:#087e81;color:white; }
     .gd-specialists .gd-symbol { display:grid;place-items:center;inline-size:30px;block-size:30px;flex:none;border-radius:8px;background:#d9f4f3;color:#12333d;font-size:19px;line-height:1; }
-    .gd-specialists .gd-more .gd-symbol { background:transparent;color:inherit;font-size:20px; }
     .gd-specialists .gd-vue-brand:not(:empty) { display:block;font-size:.78em;font-weight:400;opacity:.8; }
-    .gd-specialists .gd-more { color:#8edbd7;font-size:12px; }
+    .gd-specialists .gd-more summary { display:flex;align-items:center;gap:11px;padding:10px;color:#8edbd7;font-size:12px;font-weight:700;cursor:pointer;list-style:none; }
+    .gd-specialists .gd-more summary::-webkit-details-marker { display:none; }
+    .gd-specialists .gd-more summary::before { content:'›';width:30px;text-align:center;font-size:21px;line-height:1; }
+    .gd-specialists .gd-more[open] summary::before { transform:rotate(90deg); }
+    .gd-specialists .gd-extra { display:grid;gap:5px;border:1px solid #26616b;border-radius:15px;background:#071b25;padding:10px; }
+    @media(min-width:851px) {
+      .gd-specialists:has(.gd-more[open]) { z-index:5; }
+      .gd-specialists .gd-extra { position:absolute;inset-block-start:0;inset-inline-start:calc(100% + 8px);min-width:220px;box-shadow:0 6px 22px #0007; }
+    }
+    @media(max-width:850px) { .gd-specialists .gd-extra { display:flex;flex-wrap:wrap; } }
+    .gd-specialists [data-gd-vue="foodvue"] .gd-symbol span { filter:brightness(.35); }
+    .gd-specialists [data-gd-vue="vinylvue"] .gd-symbol::before {
+      content:'';width:22px;height:22px;border-radius:50%;
+      background:radial-gradient(circle,#10141b 0 7%,#f3a342 8% 29%,#131720 30% 43%,#4a515e 44% 48%,#151922 49% 62%,#414754 63% 67%,#10141b 68%);
+    }
     .gd-workspace .hero { min-width:0; }
     #vue-router-replies { display:grid;gap:12px;margin-top:12px; }
     #vue-router-replies > * { border:1px solid #287b7f;border-radius:13px;background:linear-gradient(160deg,#10333e,#0b202b);padding:14px;box-shadow:0 5px 16px #0003;overflow-wrap:anywhere; }
@@ -239,14 +252,25 @@
         <a href="./?vue=anivue#vue-router" data-gd-vue="anivue"><span class="gd-symbol" aria-hidden="true">🐾</span><span><bdi class="gd-vue-name">ANI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=anyvue#vue-router" data-gd-vue="anyvue"><span class="gd-symbol" aria-hidden="true">🧭</span><span><bdi class="gd-vue-name">ANY-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=commutvue#vue-router" data-gd-vue="commutvue"><span class="gd-symbol" aria-hidden="true">🚆</span><span><bdi class="gd-vue-name">COMMUTE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=foodvue#vue-router" data-gd-vue="foodvue"><span class="gd-symbol" aria-hidden="true">🍴</span><span><bdi class="gd-vue-name">FOOD-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=foodvue#vue-router" data-gd-vue="foodvue"><span class="gd-symbol" aria-hidden="true"><span>🍴</span></span><span><bdi class="gd-vue-name">FOOD-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=musicgearvue#vue-router" data-gd-vue="musicgearvue"><span class="gd-symbol" aria-hidden="true">🎸</span><span><bdi class="gd-vue-name">MUSICGEAR-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=vinylvue#vue-router" data-gd-vue="vinylvue"><span class="gd-symbol" aria-hidden="true">💿</span><span><bdi class="gd-vue-name">VINYL-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=vinylvue#vue-router" data-gd-vue="vinylvue"><span class="gd-symbol" aria-hidden="true"></span><span><bdi class="gd-vue-name">VINYL-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=motovue#vue-router" data-gd-vue="motovue"><span class="gd-symbol" aria-hidden="true">🏍️</span><span><bdi class="gd-vue-name">MOTO-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=medivue#vue-router" data-gd-vue="medivue"><span class="gd-symbol" aria-hidden="true">💊</span><span><bdi class="gd-vue-name">MEDI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=estatevue#vue-router" data-gd-vue="estatevue"><span class="gd-symbol" aria-hidden="true">🏠</span><span><bdi class="gd-vue-name">ESTATE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a class="gd-more" href="#ecosystem-title"><span class="gd-symbol" aria-hidden="true">⌄</span><span class="gd-more-label">Visa fler …</span></a>
       </nav>
+      <details class="gd-more">
+        <summary><span class="gd-more-label">Visa fler …</span></summary>
+        <div class="gd-extra">
+          <a href="./?vue=antiqvue#vue-router" data-gd-vue="antiqvue"><span class="gd-symbol" aria-hidden="true">🏺</span><span><bdi class="gd-vue-name">ANTIQ-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+          <a href="./?vue=armvue#vue-router" data-gd-vue="armvue"><span class="gd-symbol" aria-hidden="true">🛡️</span><span><bdi class="gd-vue-name">ARM-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+          <a href="./?vue=homevue#vue-router" data-gd-vue="homevue"><span class="gd-symbol" aria-hidden="true">🛠️</span><span><bdi class="gd-vue-name">HOME-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+          <a href="./?vue=martialartsvue#vue-router" data-gd-vue="martialartsvue"><span class="gd-symbol" aria-hidden="true">🥋</span><span><bdi class="gd-vue-name">MARTIALARTS-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+          <a href="./?vue=plantvue#vue-router" data-gd-vue="plantvue"><span class="gd-symbol" aria-hidden="true">🌿</span><span><bdi class="gd-vue-name">PLANT-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+          <a href="./?vue=slumpvue#vue-router" data-gd-vue="slumpvue"><span class="gd-symbol" aria-hidden="true">🎲</span><span><bdi class="gd-vue-name">SLUMP-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+          <a href="./?vue=wardrobevue#vue-router" data-gd-vue="wardrobevue"><span class="gd-symbol" aria-hidden="true">👕</span><span><bdi class="gd-vue-name">WARDROBE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        </div>
+      </details>
     </aside>
     <section class="hero" aria-labelledby="hero-title">
       <p class="hero-mark">VUEAPPS.se</p>
