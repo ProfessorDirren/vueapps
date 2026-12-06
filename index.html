@@ -139,6 +139,8 @@
     .gd-specialists .gd-more summary { display:flex;align-items:center;gap:11px;padding:10px;color:#8edbd7;font-size:12px;font-weight:700;cursor:pointer;list-style:none; }
     .gd-specialists .gd-more summary::-webkit-details-marker { display:none; }
     .gd-specialists .gd-more summary::before { content:'›';width:30px;text-align:center;font-size:21px;line-height:1; }
+    .gd-more:not([open]) .gd-less-label,
+    .gd-more[open] .gd-more-label { display:none; }
     .gd-specialists .gd-more[open] summary::before { transform:rotate(90deg); }
     .gd-specialists .gd-extra { display:grid;gap:5px; }
     .gd-specialists:has(.gd-more[open]) { position:static; }
@@ -256,7 +258,7 @@
         <a href="./?vue=estatevue#vue-router" data-gd-vue="estatevue"><span class="gd-symbol" aria-hidden="true">🏠</span><span><bdi class="gd-vue-name">ESTATE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
       </nav>
       <details class="gd-more">
-        <summary><span class="gd-more-label">Visa fler …</span></summary>
+        <summary><span class="gd-more-label">Visa fler</span><span class="gd-less-label">Visa färre</span></summary>
         <div class="gd-extra">
           <a href="./?vue=antiqvue#vue-router" data-gd-vue="antiqvue"><span class="gd-symbol" aria-hidden="true">🏺</span><span><bdi class="gd-vue-name">ANTIQ-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
           <a href="./?vue=armvue#vue-router" data-gd-vue="armvue"><span class="gd-symbol" aria-hidden="true">🛡️</span><span><bdi class="gd-vue-name">ARM-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
@@ -464,22 +466,23 @@ const commutePortalTranslations={
  ar:{description:'رحلات النقل العام ومعلومات موثقة عن الاضطرابات في الوقت الفعلي. قد لا تتوفر البيانات المباشرة.',ask:'اسأل',via:'عبر'}
 };
 const specialistNavLabels={
- en:['VUE specialists','Show more'],sv:['VUE-specialister','Visa fler'],
- es:['Especialistas VUE','Ver más'],hi:['VUE विशेषज्ञ','और देखें'],
- 'zh-CN':['VUE 专家','查看更多'],ru:['Специалисты VUE','Показать ещё'],
- ar:['متخصصو VUE','عرض المزيد'],fr:['Spécialistes VUE','Voir plus'],
- el:['Ειδικοί VUE','Δείτε περισσότερα'],tr:['VUE uzmanları','Daha fazla göster'],
- fa:['متخصصان VUE','نمایش بیشتر'],it:['Specialisti VUE','Mostra altro'],
- 'pt-BR':['Especialistas VUE','Ver mais']
+ en:['VUE specialists','Show more','Show less'],sv:['VUE-specialister','Visa fler','Visa färre'],
+ es:['Especialistas VUE','Ver más','Ver menos'],hi:['VUE विशेषज्ञ','और देखें','कम देखें'],
+ 'zh-CN':['VUE 专家','查看更多','收起'],ru:['Специалисты VUE','Показать ещё','Показать меньше'],
+ ar:['متخصصو VUE','عرض المزيد','عرض أقل'],fr:['Spécialistes VUE','Voir plus','Voir moins'],
+ el:['Ειδικοί VUE','Δείτε περισσότερα','Δείτε λιγότερα'],tr:['VUE uzmanları','Daha fazla göster','Daha az göster'],
+ fa:['متخصصان VUE','نمایش بیشتر','نمایش کمتر'],it:['Specialisti VUE','Mostra altro','Mostra meno'],
+ 'pt-BR':['Especialistas VUE','Ver mais','Ver menos']
 };
 function setLanguage(lang,{automatic=false}={}){
  renderVueNames(document,lang);
- const [specialists,more]=specialistNavLabels[lang]||specialistNavLabels.en;
+ const [specialists,more,less]=specialistNavLabels[lang]||specialistNavLabels.en;
  const sidebar=document.querySelector('.gd-specialists');
  sidebar.setAttribute('aria-label',specialists);
  sidebar.querySelector('nav').setAttribute('aria-label',specialists);
  sidebar.querySelector('h2').textContent=specialists;
  sidebar.querySelector('.gd-more-label').textContent=more;
+ sidebar.querySelector('.gd-less-label').textContent=less;
  for(const link of sidebar.querySelectorAll('[data-gd-vue]')){
   const domain=link.dataset.gdVue;
   const brand=vueBrandName(domain);
