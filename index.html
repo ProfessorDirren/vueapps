@@ -140,12 +140,8 @@
     .gd-specialists .gd-more summary::-webkit-details-marker { display:none; }
     .gd-specialists .gd-more summary::before { content:'›';width:30px;text-align:center;font-size:21px;line-height:1; }
     .gd-specialists .gd-more[open] summary::before { transform:rotate(90deg); }
-    .gd-specialists .gd-extra { display:grid;gap:5px;border:1px solid #26616b;border-radius:15px;background:#071b25;padding:10px; }
-    @media(min-width:851px) {
-      .gd-specialists:has(.gd-more[open]) { z-index:5; }
-      .gd-specialists .gd-extra { position:absolute;inset-block-start:0;inset-inline-start:calc(100% + 8px);min-width:220px;box-shadow:0 6px 22px #0007; }
-    }
-    @media(max-width:850px) { .gd-specialists .gd-extra { display:flex;flex-wrap:wrap; } }
+    .gd-specialists .gd-extra { display:grid;gap:5px; }
+    .gd-specialists:has(.gd-more[open]) { position:static; }
     .gd-specialists [data-gd-vue="foodvue"] .gd-symbol span { filter:brightness(.35); }
     .gd-specialists [data-gd-vue="vinylvue"] .gd-symbol::before {
       content:'';width:22px;height:22px;border-radius:50%;
