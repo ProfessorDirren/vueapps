@@ -18,6 +18,9 @@
     h1 { font-size: clamp(42px, 7vw, 76px); letter-spacing: -2px; margin: 20px 0; }
     .hero { text-align: center; padding: 48px 16px 60px; border: 1px solid #29404a; border-radius: 24px; background: radial-gradient(ellipse at 50% 0%, #1b3c43 0%, #10242e 48%, #0b1720 100%); }
     /* Keep the four media actions together on desktop, but wrap safely on narrow screens. */
+    #vue-router-photo-progress:not([hidden]) { display:flex;align-items:center;gap:10px;margin:12px 0;color:#aff9ee;font-weight:bold; }
+    #vue-router-photo-progress img { width:32px;height:32px;object-fit:contain;animation:vue-brain-turn 1.8s ease-in-out infinite; }
+    @media(prefers-reduced-motion:reduce) { #vue-router-photo-progress img { animation:none; } }
     #vue-router-photo-first { display:flex;justify-content:center;align-items:stretch;gap:12px;flex-wrap:nowrap; }
     #vue-router-photo-first button { margin:0 !important;white-space:nowrap;flex:0 1 auto;padding:12px 15px !important; }
     @media(max-width:800px) { #vue-router-photo-first { flex-wrap:wrap; } }
@@ -267,6 +270,10 @@
           <img id="vue-router-photo-preview" alt="" style="display:block;max-width:100%;max-height:320px;border-radius:12px">
           <button id="vue-router-photo-remove" type="button" data-router="21" style="margin:12px 0;padding:10px;border-radius:8px"></button>
           <label style="display:block"><input id="vue-router-photo-public" type="checkbox"> <span data-router="22"></span></label>
+          <p id="vue-router-photo-progress" hidden aria-hidden="true">
+            <img src="./assets/vue-brain-realistic.webp" alt="">
+            <span id="vue-router-photo-progress-text"></span>
+          </p>
           <p data-router="26" style="font-size:13px;color:#90a3ac"></p>
         </div>
         <h2 data-router="0"></h2><p id="vue-router-favorite"></p><p data-router="17" style="font-size:13px;color:#90a3ac"></p><label for="vue-router-question" data-router="1"></label>
