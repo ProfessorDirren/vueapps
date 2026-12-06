@@ -134,7 +134,8 @@
     .gd-specialists a { display:flex;gap:11px;align-items:center;padding:10px;border:1px solid transparent;border-radius:10px;text-decoration:none;color:#e9f4f5;font-weight:700;font-size:13px; }
     .gd-specialists a:hover,.gd-specialists a:focus-visible { border-color:#55dcd1;background:#123945;outline-offset:2px; }
     .gd-specialists a[aria-current="page"] { border-color:#53e3d7;background:#087e81;color:white; }
-    .gd-specialists .gd-symbol { width:24px;text-align:center;font-size:18px;flex-shrink:0; }
+    .gd-specialists .gd-symbol { display:grid;place-items:center;inline-size:30px;block-size:30px;flex:none;border-radius:8px;background:#d9f4f3;color:#12333d;font-size:19px;line-height:1; }
+    .gd-specialists .gd-more .gd-symbol { background:transparent;color:inherit;font-size:20px; }
     .gd-specialists .gd-vue-brand:not(:empty) { display:block;font-size:.78em;font-weight:400;opacity:.8; }
     .gd-specialists .gd-more { color:#8edbd7;font-size:12px; }
     .gd-workspace .hero { min-width:0; }
@@ -236,14 +237,14 @@
       <h2>VUE-SPECIALISTER</h2>
       <nav aria-label="VUE navigation">
         <a href="./?vue=anivue#vue-router" data-gd-vue="anivue"><span class="gd-symbol" aria-hidden="true">🐾</span><span><bdi class="gd-vue-name">ANI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=anyvue#vue-router" data-gd-vue="anyvue"><span class="gd-symbol" aria-hidden="true">◈</span><span><bdi class="gd-vue-name">ANY-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=commutvue#vue-router" data-gd-vue="commutvue"><span class="gd-symbol" aria-hidden="true">▣</span><span><bdi class="gd-vue-name">COMMUTE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=foodvue#vue-router" data-gd-vue="foodvue"><span class="gd-symbol" aria-hidden="true">♜</span><span><bdi class="gd-vue-name">FOOD-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=musicgearvue#vue-router" data-gd-vue="musicgearvue"><span class="gd-symbol" aria-hidden="true">♫</span><span><bdi class="gd-vue-name">MUSICGEAR-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=vinylvue#vue-router" data-gd-vue="vinylvue"><span class="gd-symbol" aria-hidden="true">◉</span><span><bdi class="gd-vue-name">VINYL-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=motovue#vue-router" data-gd-vue="motovue"><span class="gd-symbol" aria-hidden="true">⚙</span><span><bdi class="gd-vue-name">MOTO-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=medivue#vue-router" data-gd-vue="medivue"><span class="gd-symbol" aria-hidden="true">✚</span><span><bdi class="gd-vue-name">MEDI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
-        <a href="./?vue=estatevue#vue-router" data-gd-vue="estatevue"><span class="gd-symbol" aria-hidden="true">⌂</span><span><bdi class="gd-vue-name">ESTATE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=anyvue#vue-router" data-gd-vue="anyvue"><span class="gd-symbol" aria-hidden="true">🧭</span><span><bdi class="gd-vue-name">ANY-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=commutvue#vue-router" data-gd-vue="commutvue"><span class="gd-symbol" aria-hidden="true">🚆</span><span><bdi class="gd-vue-name">COMMUTE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=foodvue#vue-router" data-gd-vue="foodvue"><span class="gd-symbol" aria-hidden="true">🍴</span><span><bdi class="gd-vue-name">FOOD-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=musicgearvue#vue-router" data-gd-vue="musicgearvue"><span class="gd-symbol" aria-hidden="true">🎸</span><span><bdi class="gd-vue-name">MUSICGEAR-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=vinylvue#vue-router" data-gd-vue="vinylvue"><span class="gd-symbol" aria-hidden="true">💿</span><span><bdi class="gd-vue-name">VINYL-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=motovue#vue-router" data-gd-vue="motovue"><span class="gd-symbol" aria-hidden="true">🏍️</span><span><bdi class="gd-vue-name">MOTO-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=medivue#vue-router" data-gd-vue="medivue"><span class="gd-symbol" aria-hidden="true">💊</span><span><bdi class="gd-vue-name">MEDI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=estatevue#vue-router" data-gd-vue="estatevue"><span class="gd-symbol" aria-hidden="true">🏠</span><span><bdi class="gd-vue-name">ESTATE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a class="gd-more" href="#ecosystem-title"><span class="gd-symbol" aria-hidden="true">⌄</span><span class="gd-more-label">Visa fler …</span></a>
       </nav>
     </aside>
