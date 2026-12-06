@@ -135,6 +135,7 @@
     .gd-specialists a:hover,.gd-specialists a:focus-visible { border-color:#55dcd1;background:#123945;outline-offset:2px; }
     .gd-specialists a[aria-current="page"] { border-color:#53e3d7;background:#087e81;color:white; }
     .gd-specialists .gd-symbol { width:24px;text-align:center;font-size:18px;flex-shrink:0; }
+    .gd-specialists .gd-vue-brand:not(:empty) { display:block;font-size:.78em;font-weight:400;opacity:.8; }
     .gd-specialists .gd-more { color:#8edbd7;font-size:12px; }
     .gd-workspace .hero { min-width:0; }
     #vue-router-replies { display:grid;gap:12px;margin-top:12px; }
@@ -234,16 +235,16 @@
     <aside class="gd-specialists" aria-label="VUE specialists">
       <h2>VUE-SPECIALISTER</h2>
       <nav aria-label="VUE navigation">
-        <a href="./?vue=anivue#vue-router" data-gd-vue="anivue"><span class="gd-symbol" aria-hidden="true">🐾</span>ANI-VUE</a>
-        <a href="./?vue=anyvue#vue-router" data-gd-vue="anyvue"><span class="gd-symbol" aria-hidden="true">◈</span>ANY-VUE</a>
-        <a href="./?vue=commutvue#vue-router" data-gd-vue="commutvue"><span class="gd-symbol" aria-hidden="true">▣</span>COMMUTE-VUE</a>
-        <a href="./?vue=foodvue#vue-router" data-gd-vue="foodvue"><span class="gd-symbol" aria-hidden="true">♜</span>FOOD-VUE</a>
-        <a href="./?vue=musicgearvue#vue-router" data-gd-vue="musicgearvue"><span class="gd-symbol" aria-hidden="true">♫</span>MUSICGEAR-VUE</a>
-        <a href="./?vue=vinylvue#vue-router" data-gd-vue="vinylvue"><span class="gd-symbol" aria-hidden="true">◉</span>VINYL-VUE</a>
-        <a href="./?vue=motovue#vue-router" data-gd-vue="motovue"><span class="gd-symbol" aria-hidden="true">⚙</span>MOTO-VUE</a>
-        <a href="./?vue=medivue#vue-router" data-gd-vue="medivue"><span class="gd-symbol" aria-hidden="true">✚</span>MEDI-VUE</a>
-        <a href="./?vue=estatevue#vue-router" data-gd-vue="estatevue"><span class="gd-symbol" aria-hidden="true">⌂</span>ESTATE-VUE</a>
-        <a class="gd-more" href="#ecosystem-title"><span class="gd-symbol" aria-hidden="true">⌄</span>Visa fler …</a>
+        <a href="./?vue=anivue#vue-router" data-gd-vue="anivue"><span class="gd-symbol" aria-hidden="true">🐾</span><span><bdi class="gd-vue-name">ANI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=anyvue#vue-router" data-gd-vue="anyvue"><span class="gd-symbol" aria-hidden="true">◈</span><span><bdi class="gd-vue-name">ANY-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=commutvue#vue-router" data-gd-vue="commutvue"><span class="gd-symbol" aria-hidden="true">▣</span><span><bdi class="gd-vue-name">COMMUTE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=foodvue#vue-router" data-gd-vue="foodvue"><span class="gd-symbol" aria-hidden="true">♜</span><span><bdi class="gd-vue-name">FOOD-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=musicgearvue#vue-router" data-gd-vue="musicgearvue"><span class="gd-symbol" aria-hidden="true">♫</span><span><bdi class="gd-vue-name">MUSICGEAR-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=vinylvue#vue-router" data-gd-vue="vinylvue"><span class="gd-symbol" aria-hidden="true">◉</span><span><bdi class="gd-vue-name">VINYL-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=motovue#vue-router" data-gd-vue="motovue"><span class="gd-symbol" aria-hidden="true">⚙</span><span><bdi class="gd-vue-name">MOTO-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=medivue#vue-router" data-gd-vue="medivue"><span class="gd-symbol" aria-hidden="true">✚</span><span><bdi class="gd-vue-name">MEDI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=estatevue#vue-router" data-gd-vue="estatevue"><span class="gd-symbol" aria-hidden="true">⌂</span><span><bdi class="gd-vue-name">ESTATE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a class="gd-more" href="#ecosystem-title"><span class="gd-symbol" aria-hidden="true">⌄</span><span class="gd-more-label">Visa fler …</span></a>
       </nav>
     </aside>
     <section class="hero" aria-labelledby="hero-title">
@@ -441,8 +442,31 @@ const commutePortalTranslations={
  ru:{description:'Поездки на общественном транспорте и проверенная информация о сбоях в реальном времени. Данные могут быть недоступны.',ask:'Спросить',via:'через'},
  ar:{description:'رحلات النقل العام ومعلومات موثقة عن الاضطرابات في الوقت الفعلي. قد لا تتوفر البيانات المباشرة.',ask:'اسأل',via:'عبر'}
 };
+const specialistNavLabels={
+ en:['VUE specialists','Show more'],sv:['VUE-specialister','Visa fler'],
+ es:['Especialistas VUE','Ver más'],hi:['VUE विशेषज्ञ','और देखें'],
+ 'zh-CN':['VUE 专家','查看更多'],ru:['Специалисты VUE','Показать ещё'],
+ ar:['متخصصو VUE','عرض المزيد'],fr:['Spécialistes VUE','Voir plus'],
+ el:['Ειδικοί VUE','Δείτε περισσότερα'],tr:['VUE uzmanları','Daha fazla göster'],
+ fa:['متخصصان VUE','نمایش بیشتر'],it:['Specialisti VUE','Mostra altro'],
+ 'pt-BR':['Especialistas VUE','Ver mais']
+};
 function setLanguage(lang,{automatic=false}={}){
  renderVueNames(document,lang);
+ const [specialists,more]=specialistNavLabels[lang]||specialistNavLabels.en;
+ const sidebar=document.querySelector('.gd-specialists');
+ sidebar.setAttribute('aria-label',specialists);
+ sidebar.querySelector('nav').setAttribute('aria-label',specialists);
+ sidebar.querySelector('h2').textContent=specialists;
+ sidebar.querySelector('.gd-more-label').textContent=more;
+ for(const link of sidebar.querySelectorAll('[data-gd-vue]')){
+  const domain=link.dataset.gdVue;
+  const brand=vueBrandName(domain);
+  const local=localizedVueName(domain,lang);
+  link.querySelector('.gd-vue-name').textContent=local;
+  link.querySelector('.gd-vue-brand').textContent=local===brand?'':brand;
+ }
+
  ["estatevue","wardrobevue"].forEach((id,i)=>document.querySelector("#app-"+id+" p").textContent=(possessionsTranslations[lang]||possessionsTranslations.en)[i]);
  localizeLanguagePicker(picker,lang);
  const a11y=accessibilityLabels[lang]||accessibilityLabels.en;
