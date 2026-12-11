@@ -13,7 +13,7 @@ import {runRegionalRouterShadow,runRegionalRouterPublication} from '../core/comm
 import {normalizeTrafficResult,COMMUT_MESSAGES,commuteLocale} from '../core/commutvue.js';
 import {parseCommuteQuestion,commuteTransportMode} from '../core/commutvue-query.js';
 import {isTyresoBusCorridor,planNationalSwedenJourney,parseSwedishArrivalDeadline,parseSpanishArrivalDeadline} from '../core/commutvue-resrobot.js';
-import {formatVerifiedDepartures,verifiedDepartureStatus} from '../core/commutvue-format.js';
+import {formatRegionalDepartures,formatVerifiedDepartures} from '../core/commutvue-format.js';
 import {formatDisruptionAlert,queryDisruptions} from '../core/commutvue-disruptions.js';
 import {POST as analyzeAnimal} from '../core/anivue-vision.js';
 import {usableImage} from '../core/image-input.js';
@@ -315,32 +315,7 @@ export async function POST(request){
   const verified=live?.status==='ok';
   const regionalVerified=!verified&&regionalPublished?.status==='ready'&&regionalPublished.departures.length>0;
   const scheduledVerified=!verified&&!regionalVerified&&scheduled?.status==='scheduled'&&Array.isArray(scheduled.departures)&&scheduled.departures.length>0;
-  const regionalLabels={'pt-BR':'Partidas atualizadas em tempo real. O horário de chegada ainda não foi confirmado:',sv:'Realtidsuppdaterade avgångar från regional källa (ankomst till destinationen ej verifierad):',en:'Regional real-time departure updates (arrival at destination not verified):',es:'Salidas actualizadas en tiempo real (llegada al destino no verificada):',fr:'Départs mis à jour en temps réel (arrivée à destination non vérifiée) :',it:'Partenze aggiornate in tempo reale (arrivo a destinazione non verificato):'};
-  const regionalDetailLabels={
-   'pt-BR':{scheduled:'Horário oficial',predicted:'Partida atualizada',delay:'Atraso não confirmado',source:'Fonte: SL Regional GTFS-RT'},
-   sv:{scheduled:'Tidtabell',predicted:'Uppdaterad avgång',delay:'Försening ej verifierad',source:'Källa: SL Regional GTFS-RT'},
-   en:{scheduled:'Timetable',predicted:'Updated departure',delay:'Delay not verified',source:'Source: SL Regional GTFS-RT'},
-   es:{scheduled:'Horario',predicted:'Salida actualizada',delay:'Retraso no verificado',source:'Fuente: SL Regional GTFS-RT'},
-   fr:{scheduled:'Horaire',predicted:'Départ actualisé',delay:'Retard non vérifié',source:'Source : SL Regional GTFS-RT'},
-   it:{scheduled:'Orario',predicted:'Partenza aggiornata',delay:'Ritardo non verificato',source:'Fonte: SL Regional GTFS-RT'}
-  };
-  // Destination arrivals are optional and must originate from the same authenticated
-  // regional trip update; never derive them from the timetable or journey duration.
-  const arrivalLabels={'pt-BR':'Chegada prevista a Stockholm City',sv:'Beräknad ankomst Stockholm City',en:'Expected arrival at Stockholm City',es:'Llegada prevista a Stockholm City',fr:'Arrivée prévue à Stockholm City',it:'Arrivo previsto a Stockholm City',hi:'Stockholm City पर अनुमानित आगमन','zh-CN':'预计抵达 Stockholm City',ru:'Ожидаемое прибытие в Stockholm City',ar:'الوصول المتوقع إلى Stockholm City',el:'Προβλεπόμενη άφιξη Stockholm City',tr:'Stockholm City tahmini varış',fa:'زمان پیش‌بینی‌شده رسیدن به Stockholm City'};
-  const regionalDetails=regionalDetailLabels[b.language]||regionalDetailLabels.en;
-  const regionalClock=new Intl.DateTimeFormat(b.language==='sv'?'sv-SE':'en-GB',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit'});
-  const regionalAnswer=regionalVerified?(regionalPublished.departures.some(d=>d.predictedArrival)?'':(regionalLabels[b.language]||regionalLabels.en)+'\n\n')+regionalPublished.departures.map(d=>{
-   // GTFS service times can exceed 24:00; show the clock time without inventing a delay.
-   const scheduledParts=typeof d.scheduledDeparture==='string'?d.scheduledDeparture.split(':'):[];
-   const scheduled=scheduledParts.length===3&&/^[0-9]{2,3}$/.test(scheduledParts[0])?String(Number(scheduledParts[0])%24).padStart(2,'0')+':'+scheduledParts[1]:'—';
-   const status=verifiedDepartureStatus(d,b.language)||regionalDetails.delay;
-   const departure=regionalClock.format(new Date(d.predictedDeparture));
-   const arrival=d.predictedArrival?regionalClock.format(new Date(d.predictedArrival)):'';
-   const timing=regionalDetails.predicted+' '+departure+(arrival?' → '+(arrivalLabels[b.language]||arrivalLabels.en)+' '+arrival:'');
-   const lines=[timing+' · '+status,d.line+' → '+d.destination];
-   if(scheduled!=='—'&&scheduled!==departure)lines.push(regionalDetails.scheduled+' '+scheduled);
-   return lines.join('\n');
-  }).join('\n\n')+'\n\n'+regionalDetails.source:'';
+  const regionalAnswer=regionalVerified?formatRegionalDepartures(regionalPublished.departures,b.language):'';
 
   const scheduledLabels={'pt-BR':'Partidas verificadas no horário oficial (sem dados em tempo real):',en:'Verified timetable departures (not real-time):',es:'Salidas verificadas del horario (no en tiempo real):',sv:'Verifierade tidtabellsavgångar (inte realtid):',hi:'सत्यापित समय-सारणी प्रस्थान (रीयल-टाइम नहीं):','zh-CN':'已核实的时刻表发车时间（非实时）：',ru:'Подтверждённые отправления по расписанию (не в реальном времени):',ar:'مواعيد المغادرة المؤكدة وفق الجدول (ليست بيانات فورية):',el:'Επαληθευμένες αναχωρήσεις βάσει προγράμματος (όχι σε πραγματικό χρόνο):',tr:'Doğrulanmış tarifeli kalkışlar (gerçek zamanlı değil):',fa:'حرکت‌های تأییدشده طبق برنامه (نه اطلاعات لحظه‌ای):',fr:'Départs vérifiés selon les horaires (pas en temps réel) :'};
   // A timetable-only response cannot establish whether a train is delayed.
@@ -364,7 +339,14 @@ export async function POST(request){
   };
   const scheduleDiagnostic=(scheduleDiagnosticLabels[b.language]?.[liveDiagnostic]||scheduleDiagnosticLabels.en[liveDiagnostic])||'';
   const cancellationLabel=COMMUT_MESSAGES[commuteLocale(b.language)][6];
-  const scheduledAnswer=scheduledVerified?(scheduledLabels[b.language]||scheduledLabels.en)+'\n'+scheduled.departures.map(d=>d.line+' · '+d.destination+' · '+new Intl.DateTimeFormat(b.language==='sv'?'sv-SE':'en-GB',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit'}).format(new Date(d.scheduled))+(d.cancellationSource?' · '+cancellationLabel+' ('+d.cancellationSource+')':'')).join('\n')+'\n'+(delayUnknown[b.language]||delayUnknown.en)+(scheduleDiagnostic?'\n'+scheduleDiagnostic:''):'';
+  const scheduledClock=new Intl.DateTimeFormat(b.language==='sv'?'sv-SE':'en-GB',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const scheduledArrivalLabels={sv:'Tidtabellsenlig ankomst',en:'Scheduled arrival',es:'Llegada programada',fr:'Arrivée prévue à l’horaire',it:'Arrivo da orario','pt-BR':'Chegada programada',hi:'निर्धारित आगमन','zh-CN':'计划到达',ru:'Прибытие по расписанию',ar:'الوصول المجدول',el:'Προγραμματισμένη άφιξη',tr:'Tarifeli varış',fa:'زمان برنامه‌ریزی‌شده رسیدن'};
+  const scheduledAnswer=scheduledVerified?(scheduledLabels[b.language]||scheduledLabels.en)+'\n'+scheduled.departures.map(d=>{
+   const time=scheduledClock.format(new Date(d.scheduled));
+   const arrival=d.scheduledArrival?' → '+(scheduledArrivalLabels[b.language]||scheduledArrivalLabels.en)+' '+scheduledClock.format(new Date(d.scheduledArrival)):'';
+   const cancellation=d.cancellationSource?' · '+cancellationLabel+' ('+d.cancellationSource+')':'';
+   return d.line+' · '+d.destination+' · '+time+arrival+cancellation;
+  }).join('\n')+'\n'+(delayUnknown[b.language]||delayUnknown.en)+(scheduleDiagnostic?'\n'+scheduleDiagnostic:''):'';
   // Give users a safe, actionable category without exposing provider secrets or URLs.
   const diagnosticLabels={
    en:{provider_ambiguous_origin_station:"The departure station name matches multiple locations.",provider_ambiguous_destination_station:"The destination station name matches multiple locations.",not_configured:'Live connection is not configured.',no_verified_departures:'No verified departures were returned for this route.',provider_error:'The traffic provider request failed.',provider_invalid_stop_data:'The provider returned unusable or ambiguous station information.',provider_invalid_origin_stop_data:'The provider returned unusable or ambiguous departure station information.',provider_invalid_destination_stop_data:'The provider returned unusable or ambiguous destination station information.',provider_station_not_found:'The requested station was not found in the provider response.',provider_empty_station_results:'The provider returned no stations.',provider_missing_platform_ids:'The station has no usable platform identifiers.',provider_ambiguous_station:'The station name matches multiple locations.',provider_authorization:'The traffic provider rejected the server credentials.',provider_rate_limited:'The traffic provider rate limit was reached.',provider_http_error:'The traffic provider returned an HTTP error.',provider_network_or_timeout:'The traffic provider network request timed out or failed.',stop_resolution:'The requested stops could not be resolved safely.',board_unavailable:'No current departure board was available.',no_eligible_departures:'The departure board contained no eligible real-time trains.',scheduled_only:'The provider returned scheduled departures but no verified real-time departures.',route_not_verified:'Trips could not be verified through the destination.',provider_time_conflict:'The traffic provider returned conflicting departure times; delay status cannot be verified.'},
