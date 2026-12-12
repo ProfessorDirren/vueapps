@@ -43,3 +43,11 @@ test('regional departures show arrival evidence separately for each train',()=>{
  assert.doesNotMatch(unconfirmed,/01:30/);
  assert.equal(source,'Källa: SL Regional GTFS-RT');
 });
+
+test('regional cancelled train displays timetable only, even with conflicting predictions',()=>{
+ const cancelled={line:'43',destination:'Bålsta',scheduledDeparture:'25:05:00',predictedDeparture:'2026-11-11T00:29:00Z',predictedArrival:'2026-11-11T00:50:00Z',delayMinutes:24,cancelled:true};
+ const sv=formatRegionalDepartures([cancelled],'sv');
+ assert.match(sv,/Inställd\n43 → Bålsta\nTidtabell 01:05/);
+ assert.doesNotMatch(sv,/Uppdaterad avgång|Beräknad ankomst|Försening|01:29|01:50/);
+ assert.match(formatRegionalDepartures([{...cancelled,predictedDeparture:null,predictedArrival:null}],'en'),/Cancelled/);
+});

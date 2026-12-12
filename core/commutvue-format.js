@@ -52,6 +52,9 @@ export function formatRegionalDepartures(departures,language='en'){
   // GTFS service times can exceed 24:00; show the clock time without inventing a delay.
   const scheduledParts=typeof d.scheduledDeparture==='string'?d.scheduledDeparture.split(':'):[];
   const scheduled=scheduledParts.length===3&&/^[0-9]{2,3}$/.test(scheduledParts[0])?String(Number(scheduledParts[0])%24).padStart(2,'0')+':'+scheduledParts[1]:'—';
+  if(d.cancelled===true){
+   return [verifiedDepartureStatus(d,language),d.line+' → '+d.destination,regionalDetails.scheduled+' '+scheduled].join('\n');
+  }
   const status=verifiedDepartureStatus(d,language)||regionalDetails.delay;
   const departure=regionalClock.format(new Date(d.predictedDeparture));
   const arrival=d.predictedArrival?regionalClock.format(new Date(d.predictedArrival)):'';
