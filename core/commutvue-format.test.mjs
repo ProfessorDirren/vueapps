@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatVerifiedDepartures,verifiedDepartureStatus} from './commutvue-format.js';
+import {formatRegionalDepartures,formatVerifiedDepartures,verifiedDepartureStatus} from './commutvue-format.js';
 const departures=[{line:'40',destination:'Central Station',scheduled:'2026-11-11T15:05:00Z',expected:'2026-11-11T15:09:00Z',delayMinutes:4},{line:'41',destination:'Airport',scheduled:'2026-11-11T15:20:00Z',expected:'2026-11-11T15:20:00Z',delayMinutes:0}];
 test('verified departures show local clock times, lines and destinations, one per line',()=>{
  const output=formatVerifiedDepartures(departures,'sv');
@@ -31,4 +31,15 @@ test('regional predictions only report on time when the delay is verified',()=>{
  assert.equal(verifiedDepartureStatus({...departure,delayMinutes:0},'sv'),'I tid');
  assert.equal(verifiedDepartureStatus({...departure,delayMinutes:null},'sv'),'');
  assert.equal(verifiedDepartureStatus({delayMinutes:0},'sv'),'');
+});
+
+test('regional departures show arrival evidence separately for each train',()=>{
+ const first={line:'43',destination:'Bålsta',scheduledDeparture:'25:05:00',predictedDeparture:'2026-11-11T00:09:00Z',predictedArrival:'2026-11-11T00:30:00Z',delayMinutes:4};
+ const second={...first,scheduledDeparture:'25:20:00',predictedDeparture:'2026-11-11T00:20:00Z',predictedArrival:null,delayMinutes:0};
+ const [confirmed,unconfirmed,source]=formatRegionalDepartures([first,second],'sv').split('\n\n');
+ assert.match(confirmed,/Uppdaterad avgång 01:09 · Försening: 4 min\nBeräknad ankomst Stockholm City 01:30/);
+ assert.match(confirmed,/Tidtabell 01:05/);
+ assert.match(unconfirmed,/Uppdaterad avgång 01:20 · I tid\nAnkomst ej verifierad/);
+ assert.doesNotMatch(unconfirmed,/01:30/);
+ assert.equal(source,'Källa: SL Regional GTFS-RT');
 });

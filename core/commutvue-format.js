@@ -28,3 +28,37 @@ export function formatVerifiedDepartures(departures,language='en'){
   return [status,time,d.line,d.destination].filter(Boolean).join(' · ');
  }).join('\n');
 }
+
+export function formatRegionalDepartures(departures,language='en'){
+ const regionalDetailLabels={
+  'pt-BR':{scheduled:'Horário oficial',predicted:'Partida atualizada',delay:'Atraso não confirmado',source:'Fonte: SL Regional GTFS-RT'},
+  sv:{scheduled:'Tidtabell',predicted:'Uppdaterad avgång',delay:'Försening ej verifierad',source:'Källa: SL Regional GTFS-RT'},
+  en:{scheduled:'Timetable',predicted:'Updated departure',delay:'Delay not verified',source:'Source: SL Regional GTFS-RT'},
+  es:{scheduled:'Horario',predicted:'Salida actualizada',delay:'Retraso no verificado',source:'Fuente: SL Regional GTFS-RT'},
+  fr:{scheduled:'Horaire',predicted:'Départ actualisé',delay:'Retard non vérifié',source:'Source : SL Regional GTFS-RT'},
+  it:{scheduled:'Orario',predicted:'Partenza aggiornata',delay:'Ritardo non verificato',source:'Fonte: SL Regional GTFS-RT'}
+ };
+ // Destination arrivals are optional and must originate from the same authenticated
+ // regional trip update; never derive them from the timetable or journey duration.
+ const arrivalLabels={'pt-BR':'Chegada prevista a Stockholm City',sv:'Beräknad ankomst Stockholm City',en:'Expected arrival at Stockholm City',es:'Llegada prevista a Stockholm City',fr:'Arrivée prévue à Stockholm City',it:'Arrivo previsto a Stockholm City',hi:'Stockholm City पर अनुमानित आगमन','zh-CN':'预计抵达 Stockholm City',ru:'Ожидаемое прибытие в Stockholm City',ar:'الوصول المتوقع إلى Stockholm City',el:'Προβλεπόμενη άφιξη Stockholm City',tr:'Stockholm City tahmini varış',fa:'زمان پیش‌بینی‌شده رسیدن به Stockholm City'};
+ const unverifiedArrivalLabels={
+  sv:'Ankomst ej verifierad',en:'Arrival unverified',es:'Llegada sin verificar',fr:'Arrivée non vérifiée',it:'Arrivo non verificato',
+  'pt-BR':'Chegada não confirmada',hi:'आगमन की पुष्टि नहीं हुई','zh-CN':'到达时间未核实',ru:'Прибытие не подтверждено',
+  ar:'لم يُؤكَّد وقت الوصول',el:'Η άφιξη δεν έχει επιβεβαιωθεί',tr:'Varış doğrulanmadı',fa:'زمان رسیدن تأیید نشده است'
+ };
+ const regionalDetails=regionalDetailLabels[language]||regionalDetailLabels.en;
+ const regionalClock=new Intl.DateTimeFormat(language==='sv'?'sv-SE':'en-GB',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit'});
+ return departures.map(d=>{
+  // GTFS service times can exceed 24:00; show the clock time without inventing a delay.
+  const scheduledParts=typeof d.scheduledDeparture==='string'?d.scheduledDeparture.split(':'):[];
+  const scheduled=scheduledParts.length===3&&/^[0-9]{2,3}$/.test(scheduledParts[0])?String(Number(scheduledParts[0])%24).padStart(2,'0')+':'+scheduledParts[1]:'—';
+  const status=verifiedDepartureStatus(d,language)||regionalDetails.delay;
+  const departure=regionalClock.format(new Date(d.predictedDeparture));
+  const arrival=d.predictedArrival?regionalClock.format(new Date(d.predictedArrival)):'';
+  const timing=regionalDetails.predicted+' '+departure;
+  const arrivalText=arrival?(arrivalLabels[language]||arrivalLabels.en)+' '+arrival:(unverifiedArrivalLabels[language]||unverifiedArrivalLabels.en);
+  const lines=[timing+' · '+status,arrivalText,d.line+' → '+d.destination];
+  if(scheduled!=='—'&&scheduled!==departure)lines.push(regionalDetails.scheduled+' '+scheduled);
+  return lines.join('\n');
+ }).join('\n\n')+'\n\n'+regionalDetails.source;
+}

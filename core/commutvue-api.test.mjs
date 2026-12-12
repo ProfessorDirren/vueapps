@@ -261,7 +261,7 @@ test('COMMUTVUE timetable-only result explicitly says delay is unknown',async()=
    let data;
    if(path.includes('/stops/name/')){const station=decodeURIComponent(path.split('/').pop());data={stop_groups:[{id:station==='Jordbro'?'740000001':'740000002',name:station,stops:[{id:station==='Jordbro'?'stop1':'stop2',name:station}]}]};}
    else if(path.includes('/departures/'))data={timestamp:wall(now),departures:[{trip:{trip_id:'t1',start_date:day},stop:{id:'stop1'},is_realtime:false,scheduled:wall(new Date(now.getTime()+1800000)),route:{designation:'43',direction:'Stockholm City',transport_mode:'TRAIN',transport_mode_code:106}}]};
-   else data={timestamp:wall(now),trip:{trip_id:'t1',start_date:day},calls:[{stop:{id:'stop1',area_id:'740000001',name:'Jordbro'}},{stop:{id:'stop2',area_id:'740000002',name:'Stockholm City'}}]};
+   else data={timestamp:wall(now),trip:{trip_id:'t1',start_date:day},calls:[{stop:{id:'stop1',area_id:'740000001',name:'Jordbro'}},{stop:{id:'stop2',area_id:'740000002',name:'Stockholm City'},scheduledArrival:wall(new Date(now.getTime()+3600000))}]};
    return {ok:true,text:async()=>JSON.stringify(data)};
   };
   const expected={en:'Delay status cannot be determined',es:'No se puede determinar',sv:'Utan realtidsdata går det inte att bekräfta om någon avgång är försenad',hi:'रीयल-टाइम डेटा', 'zh-CN':'没有实时数据',ru:'Без данных в реальном времени',ar:'لا يمكن تحديد التأخير',fr:'Impossible de déterminer',el:'Δεν είναι δυνατό',tr:'Gerçek zamanlı veri',fa:'بدون دادهٔ لحظه‌ای'};
@@ -272,7 +272,11 @@ test('COMMUTVUE timetable-only result explicitly says delay is unknown',async()=
    assert.equal(data.verified,false,language);
    assert.equal(data.evidence_status,'schedule_verified',language);
    assert.equal(data.live_diagnostic,'no_realtime_at_origin',language);
-   if(language==='sv')assert.ok(data.answer.includes('Trafiklab saknar realtidsmarkering'),language);
+   assert.equal(Date.parse(data.departures[0].scheduledArrival)-Date.parse(data.departures[0].scheduled),1800000);
+   if(language==='sv'){
+    assert.match(data.answer,/Tidtabellsenlig ankomst \d{2}:\d{2}/);
+    assert.ok(data.answer.includes('Trafiklab saknar realtidsmarkering'));
+   }
    if(language==='en')assert.ok(data.answer.includes('Trafiklab did not mark'),language);
    assert.ok(data.answer.includes(phrase),language+' missing delay-unknown disclaimer');
   }
