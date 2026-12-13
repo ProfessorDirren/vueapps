@@ -36,7 +36,10 @@ export function normalizeDeparture(raw){
  if(!Number.isFinite(scheduled))throw new TypeError('Verified scheduled timestamp required');
  if(typeof raw.id!=='string'||!raw.id.trim()||typeof raw.line!=='string'||!raw.line.trim()||typeof raw.destination!=='string'||!raw.destination.trim())throw new TypeError('Verified departure identity required');
  if(raw.expected&&!Number.isFinite(expected))throw new TypeError('Invalid expected timestamp');
- return Object.freeze({id:String(raw.id||''),line:String(raw.line||''),destination:String(raw.destination||''),scheduled:new Date(scheduled).toISOString(),expected:Number.isFinite(expected)?new Date(expected).toISOString():null,delayMinutes:Number.isFinite(expected)?Math.max(0,Math.round((expected-scheduled)/60000)):null,cancelled:raw.cancelled===true});
+ const cancelled=raw.cancelled===true;
+ const live=!cancelled&&Number.isFinite(expected);
+ const arrival=raw.predictedArrival?Date.parse(raw.predictedArrival):NaN;
+ return Object.freeze({id:String(raw.id||''),line:String(raw.line||''),destination:String(raw.destination||''),scheduled:new Date(scheduled).toISOString(),expected:live?new Date(expected).toISOString():null,delayMinutes:live?Math.max(0,Math.round((expected-scheduled)/60000)):null,cancelled,...(live&&Number.isFinite(arrival)&&arrival>=expected?{predictedArrival:new Date(arrival).toISOString()}:{})});
 }
 export function normalizeTrafficResult({provider,sourceUrl,updatedAt,departures,journeyEvidence,status='ok'}){
  if(!COMMUT_PROVIDERS[provider])throw new TypeError('Unknown provider');

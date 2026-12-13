@@ -1163,3 +1163,21 @@ test('checks the mapped Skansen board when ambiguous name search omits the docum
  }});
  assert.deepEqual(await resolver('Skansen','BUS'),{id:'740018281',stopIds:['bus']});
 });
+
+test('Trafiklab rail forecast survives CORE only for a verified realtime destination',async()=>{
+ for(const code of [100,106]){
+  const railBoard={...board,departures:[{...departure,route:{...departure.route,transport_mode_code:code}}]};
+  const destination={...details.calls[1],scheduledArrival:'2026-11-10T10:29:00',realtimeArrival:'2026-11-10T10:34:00'};
+  const run=call=>queryCommute({provider:'stockholm',from:'Jordbro',to:'Stockholm City',adapter:make(railBoard,{...details,timestamp:'2026-11-10T09:57:30',calls:[details.calls[0],call]})});
+  const result=await run(destination);
+  assert.equal(result.status,'ok');
+  assert.equal(result.updatedAt,'2026-11-10T08:57:30.000Z');
+  assert.equal(result.departures[0].delayMinutes,7);
+  assert.equal(result.departures[0].predictedArrival,'2026-11-10T09:34:00.000Z');
+  for(const call of [{...destination,is_realtime:false},{...destination,realtimeArrival:'2026-11-10T10:01:00'},{...destination,arrivalCanceled:true}]){
+   const rejected=await run(call);
+   assert.equal(rejected.departures[0].predictedArrival,undefined);
+   if(call.arrivalCanceled){assert.equal(rejected.departures[0].cancelled,true);assert.equal(rejected.departures[0].expected,null);assert.equal(rejected.departures[0].delayMinutes,null);}
+  }
+ }
+});
