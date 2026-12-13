@@ -51,6 +51,15 @@ export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map()
   if(destinationMatches.length!==1)continue;
   const destinationIndex=destinationMatches[0];
   stages.matchedRoutes++;
+  if(trip.cancelled===true){
+   if(!serviceDate||trip.startDate!==serviceDate)continue;
+   const scheduledDeparture=stops[originIndex]?.departureTime;
+   const scheduledMs=stopEventInstant({delaySeconds:0},scheduledDeparture,serviceDate);
+   if(!Number.isSafeInteger(scheduledMs)||scheduledMs<now||scheduledMs>now+7200000)continue;
+   const meta=tripMetadata instanceof Map?tripMetadata.get(trip.tripId)||{}:{};
+   departures.push({tripId:trip.tripId,originStopId:ids[originIndex],destinationStopId:ids[destinationIndex],scheduledDeparture,scheduled:new Date(scheduledMs).toISOString(),routeShortName:meta.routeShortName||null,tripHeadsign:meta.tripHeadsign||null,cancelled:true,predictedDeparture:null,predictedArrival:null,delayMinutes:null,evidence:'regional_trip_update'});
+   continue;
+  }
   const originUpdates=matchingStopUpdates(trip.stops,ids[originIndex],stops[originIndex]?.sequence);
   if(originUpdates.length!==1)continue;
   stages.originUpdates++;
