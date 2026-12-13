@@ -268,6 +268,10 @@ export function createVerifiedSwedenAdapter({apiKey,fetcher=fetch,resolveStop,no
     alerts.push({id:'trafiklab-'+id+'-'+index,title,description,type:'disruption',status:'active',affectedLines:[line]});
    }
    const departure={id,line,destination:direction||to,scheduled:new Date(scheduled).toISOString(),expected:realtime&&!cancelled?new Date(expected).toISOString():null,cancelled};
+   if(realtime&&!cancelled&&calls[j].is_realtime===true){
+    const arrival=swedishTime(calls[j].realtimeArrival);
+    if(Number.isFinite(arrival)&&arrival>=expected)departure.predictedArrival=new Date(arrival).toISOString();
+   }
    if(realtime||cancelled){
     departures.push(departure);ids.push(id);
     liveTimestamp=Math.min(liveTimestamp,swedishTime(details.timestamp));
