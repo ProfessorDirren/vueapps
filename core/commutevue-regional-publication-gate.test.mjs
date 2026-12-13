@@ -89,3 +89,10 @@ test('publication preserves only fresh provider timestamps',()=>{
   assert.equal(result.reason,'stale_or_missing_feed');
  }
 });
+
+test('publication retains verified cancellations without predictions and preserves feed time',()=>{
+ const cancelled={...departure,tripId:'cancelled',cancelled:true,scheduled:new Date(now+60000).toISOString(),predictedArrival:new Date(now+900000).toISOString(),delayMinutes:4};
+ const result=prepareRegionalPublication({proof:{...proof,feedTimestampMs:now-1000,departures:[departure,cancelled]},enabled:true,now});
+ assert.equal(result.status,'ready');assert.equal(result.updatedAt,new Date(now-1000).toISOString());
+ const [d]=result.departures;assert.equal(d.cancelled,true);assert.equal(d.predictedDeparture,null);assert.equal(d.predictedArrival,null);assert.equal(d.delayMinutes,null);
+});
