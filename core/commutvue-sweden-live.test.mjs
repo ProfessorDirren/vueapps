@@ -1181,3 +1181,23 @@ test('Trafiklab rail forecast survives CORE only for a verified realtime destina
   }
  }
 });
+
+
+test('Trafiklab cancellation evidence clears forecasts and uses the oldest provider timestamp',async()=>{
+ for(const code of [100,106]){
+  const rail={...departure,route:{...departure.route,transport_mode_code:code}};
+  const destination={...details.calls[1],realtimeArrival:'2026-11-10T10:34:00'};
+  for(const kind of ['board','origin','destination']){
+   const row=kind==='board'?{...rail,canceled:true,realtime:undefined}:rail;
+   const origin=kind==='origin'?{...details.calls[0],departureCanceled:true}:details.calls[0];
+   const end=kind==='destination'?{...destination,arrivalCanceled:true}:destination;
+   const result=await queryCommute({provider:'stockholm',from:'Jordbro',to:'Stockholm City',adapter:make({...board,timestamp:'2026-11-10T09:57:30',departures:[row]},{...details,timestamp:'2026-11-10T09:58:00',calls:[origin,end]})});
+   assert.equal(result.status,'ok',kind);
+   assert.equal(result.updatedAt,'2026-11-10T08:57:30.000Z',kind);
+   assert.equal(result.departures[0].cancelled,true,kind);
+   assert.equal(result.departures[0].expected,null,kind);
+   assert.equal(result.departures[0].delayMinutes,null,kind);
+   assert.equal(result.departures[0].predictedArrival,undefined,kind);
+  }
+ }
+});
