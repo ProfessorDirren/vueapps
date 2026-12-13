@@ -33,7 +33,8 @@ export function extractGTFSRealtimeTripEvidence(bytes,{maxTrips=20000,maxStops=1
    // GTFS-RT TripDescriptor.schedule_relationship: CANCELED=3, DELETED=7.
    // Never present cancelled/deleted services as live departures.
    const relationship=find(descriptorFields,4,0);
-   if(relationship&&(relationship.value===3n||relationship.value===7n))continue;
+   if(relationship?.value===7n)continue;
+   const cancelled=relationship?.value===3n;
    if(!trip||trip.length>200)continue;
    const stops=[];
    for(const entry of fields.filter(f=>f.number===2&&f.wire===2)){
@@ -51,7 +52,7 @@ export function extractGTFSRealtimeTripEvidence(bytes,{maxTrips=20000,maxStops=1
    }
    if(trips.length>=maxTrips)throw new GTFSRealtimeDecodeError();
    const startDate=str(bytes,find(descriptorFields,3,2));
-   trips.push({tripId:trip,...(startDate?{startDate}:{}),stops});
+   trips.push({tripId:trip,...(startDate?{startDate}:{}),...(cancelled?{cancelled:true}:{}),stops});
   }
   return {status:'trip_evidence_unverified',feedTimestampMs,trips};
  }catch(error){if(error instanceof GTFSRealtimeDecodeError)throw error;throw new GTFSRealtimeDecodeError();}

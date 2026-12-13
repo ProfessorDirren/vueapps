@@ -40,7 +40,8 @@ test('never treats GTFS-RT cancelled or deleted trips as active departures',()=>
   const cancelledUpdate=field(3,[...cancelledDescriptor,...stop]);
   const cancelledEntity=field(2,[...field(1,ascii('e1')),...cancelledUpdate]);
   const data=extractGTFSRealtimeTripEvidence(Uint8Array.from([...header,...cancelledEntity]));
-  assert.deepEqual(data.trips,[]);
+  if(relationship===3)assert.equal(data.trips[0].cancelled,true);
+  else assert.deepEqual(data.trips,[]);
  }
 });
 test('excludes skipped and no-data stop updates while retaining valid stops',()=>{
