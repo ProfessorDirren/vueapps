@@ -151,3 +151,13 @@ test('verifies delay-only events against the matching Stockholm service date',()
  assert.equal(prove('20251120').status,'unavailable');
  assert.equal(prove(startDate,[{stopId:'J',departure:{delaySeconds:120,unixTime:serviceNow/1000+360}}]).departures[0].predictedDeparture,'2025-11-21T09:06:00.000Z');
 });
+
+test('cancelled trip needs dated static route and no realtime prediction',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const tripStops=new Map([['trip-1',[{stop:'J',departureTime:'10:05:00'},{stop:'C'}]]]);
+ const trip={tripId:'trip-1',startDate:serviceDate,cancelled:true,stops:[]};
+ const prove=t=>verifyRegionalJourney({...input,now,serviceDate,tripStops,evidence:{...input.evidence,feedTimestampMs:now-1000,trips:[t]}});
+ const [d]=prove(trip).departures;
+ assert.equal(d.cancelled,true);assert.equal(d.scheduled,'2025-11-21T09:05:00.000Z');assert.equal(d.predictedDeparture,null);assert.equal(d.predictedArrival,null);assert.equal(d.delayMinutes,null);
+ assert.equal(prove({...trip,startDate:undefined}).status,'unavailable');
+});
