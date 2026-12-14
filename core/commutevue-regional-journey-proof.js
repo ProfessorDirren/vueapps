@@ -51,7 +51,9 @@ export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map()
   if(destinationMatches.length!==1)continue;
   const destinationIndex=destinationMatches[0];
   stages.matchedRoutes++;
-  if(trip.cancelled===true){
+  const originUpdates=matchingStopUpdates(trip.stops,ids[originIndex],stops[originIndex]?.sequence);
+  const destinationUpdates=matchingStopUpdates(trip.stops,ids[destinationIndex],stops[destinationIndex]?.sequence);
+  if(trip.cancelled===true||originUpdates[0]?.skipped===true||destinationUpdates[0]?.skipped===true){
    if(!serviceDate||trip.startDate!==serviceDate)continue;
    const scheduledDeparture=stops[originIndex]?.departureTime;
    const scheduledMs=stopEventInstant({delaySeconds:0},scheduledDeparture,serviceDate);
@@ -60,7 +62,6 @@ export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map()
    departures.push({tripId:trip.tripId,originStopId:ids[originIndex],destinationStopId:ids[destinationIndex],scheduledDeparture,scheduled:new Date(scheduledMs).toISOString(),routeShortName:meta.routeShortName||null,tripHeadsign:meta.tripHeadsign||null,cancelled:true,predictedDeparture:null,predictedArrival:null,delayMinutes:null,evidence:'regional_trip_update'});
    continue;
   }
-  const originUpdates=matchingStopUpdates(trip.stops,ids[originIndex],stops[originIndex]?.sequence);
   if(originUpdates.length!==1)continue;
   stages.originUpdates++;
   const update=originUpdates[0];
@@ -78,7 +79,6 @@ export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map()
   const scheduledStop=stops[originIndex],meta=tripMetadata instanceof Map?tripMetadata.get(trip.tripId)||{}:{};
   // Destination arrival is optional: only accept a unique GTFS-RT stop update
   // for the exact downstream stop in the authenticated static trip sequence.
-  const destinationUpdates=matchingStopUpdates(trip.stops,ids[destinationIndex],stops[destinationIndex]?.sequence);
   const arrivalMs=destinationUpdates.length===1
    ?stopEventInstant(destinationUpdates[0].arrival,stops[destinationIndex]?.arrivalTime,datedService):NaN;
   const predictedArrival=Number.isSafeInteger(arrivalMs)&&arrivalMs>=departureMs&&arrivalMs<=departureMs+4*60*60*1000?new Date(arrivalMs).toISOString():null;
