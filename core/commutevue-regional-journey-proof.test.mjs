@@ -161,3 +161,17 @@ test('cancelled trip needs dated static route and no realtime prediction',()=>{
  assert.equal(d.cancelled,true);assert.equal(d.scheduled,'2025-11-21T09:05:00.000Z');assert.equal(d.predictedDeparture,null);assert.equal(d.predictedArrival,null);assert.equal(d.delayMinutes,null);
  assert.equal(prove({...trip,startDate:undefined}).status,'unavailable');
 });
+
+test('skipped origin or destination cancels only the requested dated journey',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const tripStops=new Map([['trip-1',[{stop:'J',sequence:1,departureTime:'10:05:00'},{stop:'S',sequence:2},{stop:'C',sequence:3}]]]);
+ const stops=[{stopId:'J',departure:{unixTime:now/1000+300,delaySeconds:120}},{stopId:'C',arrival:{unixTime:now/1000+1500}}];
+ const prove=(updates,startDate=serviceDate)=>verifyRegionalJourney({...input,now,serviceDate,tripStops,evidence:{...input.evidence,feedTimestampMs:now-1000,trips:[{tripId:'trip-1',startDate,stops:updates}]}});
+ for(const i of [0,1]){
+  const updates=stops.map((s,j)=>i===j?{...s,skipped:true}:s);
+  const result=prove(updates); const [d]=result.departures;
+  assert.equal(d.cancelled,true); assert.equal(d.predictedDeparture,null); assert.equal(d.predictedArrival,null); assert.equal(d.delayMinutes,null); assert.equal(result.feedTimestampMs,now-1000);
+  assert.equal(prove(updates,'20251120').status,'unavailable');
+ }
+ assert.equal(prove([...stops,{stopId:'S',skipped:true}]).departures[0].cancelled,undefined);
+});
