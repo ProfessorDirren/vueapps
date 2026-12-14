@@ -298,11 +298,11 @@ export async function POST(request){
     liveDiagnostic='not_configured';
    }else{
     try{
-     const apiKey=process.env.TRAFIKLAB_API_KEY;
+     const trafiklabApiKey=process.env.TRAFIKLAB_API_KEY;
      const transportMode=commuteTransportMode(question);
-     const load=()=>createTrafiklabSwedenLive({apiKey})({provider:'stockholm',from:journey.from,to:journey.to,transportMode:transportMode||undefined});
+     const load=()=>createTrafiklabSwedenLive({apiKey:trafiklabApiKey})({provider:'stockholm',from:journey.from,to:journey.to,transportMode:transportMode||undefined});
      const raw=await (journey.from==='Jordbro'&&journey.to==='Stockholm City'&&transportMode==='TRAIN'
-      ?loadJordbroTrafiklab(load,apiKey,fetch):load());
+      ?loadJordbroTrafiklab(load,trafiklabApiKey,fetch):load());
      live=raw.status==='ok'?normalizeTrafficResult(raw):{status:'unavailable',departures:[]};
      if(raw.status==='scheduled'){
       const departures=await addSlBusCancellations(raw.departures,{from:journey.from,mode:commuteTransportMode(question)});
