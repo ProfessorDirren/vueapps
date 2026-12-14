@@ -313,9 +313,14 @@ export async function POST(request){
   const disruptionText=disruptionLines?'\n'+disruptionLines:'';
   const prioritizeCancellation=currentAlerts[0]?.type==='cancellation';
   const verified=live?.status==='ok';
-  const regionalVerified=!verified&&regionalPublished?.status==='ready'&&regionalPublished.departures.length>0;
-  const scheduledVerified=!verified&&!regionalVerified&&scheduled?.status==='scheduled'&&Array.isArray(scheduled.departures)&&scheduled.departures.length>0;
-  const regionalAnswer=regionalVerified?formatRegionalDepartures(regionalPublished.departures,b.language):'';
+  let regionalVerified=!verified&&regionalPublished?.status==='ready'&&regionalPublished.departures.length>0;
+  let scheduledVerified=!verified&&!regionalVerified&&scheduled?.status==='scheduled'&&Array.isArray(scheduled.departures)&&scheduled.departures.length>0;
+  const departureCounts=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+  const swedishDepartureCounts=['noll','en','två','tre','fyra','fem','sex','sju','åtta','nio','tio'];
+  const requestedCount=question.match(/(?:^|\s)(?:de\s+)?(10|[1-9]|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio)\s+(?:nästa|närmaste)\s+(?:pendeltåg|tåg|bussar|avgångar)/iu)?.[1]
+   ||question.match(/(?:^|\s)next\s+(10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:trains?|buses|departures?)/iu)?.[1];
+  const countWord=requestedCount?.toLowerCase();
+  const departureLimit=countWord?(Number(countWord)||Math.max(countWord==='ett'?1:0,departureCounts.indexOf(countWord),swedishDepartureCounts.indexOf(countWord))):undefined;
 
   const scheduledLabels={'pt-BR':'Partidas verificadas no horário oficial (sem dados em tempo real):',en:'Verified timetable departures (not real-time):',es:'Salidas verificadas del horario (no en tiempo real):',sv:'Verifierade tidtabellsavgångar (inte realtid):',hi:'सत्यापित समय-सारणी प्रस्थान (रीयल-टाइम नहीं):','zh-CN':'已核实的时刻表发车时间（非实时）：',ru:'Подтверждённые отправления по расписанию (не в реальном времени):',ar:'مواعيد المغادرة المؤكدة وفق الجدول (ليست بيانات فورية):',el:'Επαληθευμένες αναχωρήσεις βάσει προγράμματος (όχι σε πραγματικό χρόνο):',tr:'Doğrulanmış tarifeli kalkışlar (gerçek zamanlı değil):',fa:'حرکت‌های تأییدشده طبق برنامه (نه اطلاعات لحظه‌ای):',fr:'Départs vérifiés selon les horaires (pas en temps réel) :'};
   // A timetable-only response cannot establish whether a train is delayed.
@@ -352,7 +357,20 @@ export async function POST(request){
    regionalVerified&&scheduled?.status==='scheduled'&&Array.isArray(scheduled.departures)
     ?scheduled.departures.filter(d=>!regionalScheduledTimes.has(d.line+'|'+scheduledClock.format(new Date(d.scheduled))))
     :[];
-  const scheduledAnswer=scheduleOnlyDepartures.length?(scheduledLabels[b.language]||scheduledLabels.en)+(regionalVerified?' (Trafiklab)':'')+'\n'+scheduleOnlyDepartures.map(d=>{
+  // Select across both sources by departure time before rendering the source labels.
+  const selectedDepartures=[
+   ...regionalDepartures.map(d=>({departure:d,time:d.predictedDeparture,regional:true})),
+   ...scheduleOnlyDepartures.map(d=>({departure:d,time:d.scheduled,regional:false}))
+  ].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)).slice(0,departureLimit);
+  const selectedRegional=selectedDepartures.filter(row=>row.regional).map(row=>row.departure);
+  const selectedSchedule=selectedDepartures.filter(row=>!row.regional).map(row=>row.departure);
+  if(regionalVerified&&!selectedRegional.length&&selectedSchedule.length){
+   regionalVerified=false;
+   scheduledVerified=true;
+  }
+  const selectedLive=verified?live.departures.slice(0,departureLimit):[];
+  const regionalAnswer=selectedRegional.length?formatRegionalDepartures(selectedRegional,b.language):'';
+  const scheduledAnswer=selectedSchedule.length?(scheduledLabels[b.language]||scheduledLabels.en)+(regionalVerified?' (Trafiklab)':'')+'\n'+selectedSchedule.map(d=>{
    const time=scheduledClock.format(new Date(d.scheduled));
    const arrival=d.scheduledArrival?' → '+(scheduledArrivalLabels[b.language]||scheduledArrivalLabels.en)+' '+scheduledClock.format(new Date(d.scheduledArrival)):'';
    const cancellation=d.cancellationSource?' · '+cancellationLabel+' ('+d.cancellationSource+')':'';
@@ -381,7 +399,7 @@ export async function POST(request){
   const prompts={'pt-BR':'Informe a estação de origem, o destino e a cidade.',en:'Please specify departure station, destination and city.',sv:'Ange avreseort, destination och stad.',es:'Indica el origen, destino y ciudad.',fr:'Indiquez la gare de départ, la destination et la ville.',hi:'कृपया प्रस्थान स्टेशन, गंतव्य और शहर बताएं।','zh-CN':'请提供出发站、目的地和城市。',ru:'Укажите станцию отправления, пункт назначения и город.',ar:'يرجى تحديد محطة المغادرة والوجهة والمدينة.',el:'Προσδιορίστε σταθμό αναχώρησης, προορισμό και πόλη.',tr:'Lütfen kalkış istasyonunu, varış noktasını ve şehri belirtin.',fa:'لطفاً ایستگاه مبدأ، مقصد و شهر را مشخص کنید.'};
   const unavailableAnswer=COMMUT_MESSAGES[commuteLocale(b.language)][0]+(diagnosticText?' '+diagnosticText:'');
   const unavailableWithAlerts=prioritizeCancellation?disruptionLines+'\n\n'+unavailableAnswer:unavailableAnswer+disruptionText;
-  return respond(200,{domain:'commutvue',answer:journey.unsupportedIntercity?(intercityMessages[b.language]||intercityMessages.en):journey.needsClarification?(journey.from&&!journey.to?({sv:'Vilken station vill du resa till från '+journey.from+'?',en:'Which station are you traveling to from '+journey.from+'?',es:'¿A qué estación quieres viajar desde '+journey.from+'?'}[b.language]||'Please specify the destination station from '+journey.from+'.'):(prompts[b.language]||prompts.en)):verified?formatVerifiedDepartures(live.departures,b.language)+disruptionText:regionalVerified?[regionalAnswer,scheduledAnswer].filter(Boolean).join('\n\n')+disruptionText:scheduledVerified?scheduledAnswer+disruptionText:unavailableWithAlerts,kind:verified||regionalVerified?'verified_live':scheduledVerified?'verified_schedule':'local_guidance',verified:verified||regionalVerified,evidence_status:journey.unsupportedIntercity?'unsupported_intercity':journey.needsClarification?'needs_stations':verified||regionalVerified?'live_verified':scheduledVerified?'schedule_verified':'live_unavailable',live_diagnostic:regionalVerified?'regional_live_verified':liveDiagnostic,station_corrections:journey.stationCorrections||[],departures:verified?live.departures:regionalVerified?regionalPublished.departures:scheduledVerified?scheduled.departures:[],source_url:verified?live.sourceUrl:regionalVerified?'https://www.trafiklab.se/':scheduledVerified?scheduled.sourceUrl:null,updated_at:verified?live.updatedAt:regionalVerified?regionalPublished.updatedAt:scheduledVerified?scheduled.updatedAt:null,disruptions,photo_status:b.image?'disabled':'not_supplied',photo_evidence:null,clarify:journey.needsClarification,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
+  return respond(200,{domain:'commutvue',answer:journey.unsupportedIntercity?(intercityMessages[b.language]||intercityMessages.en):journey.needsClarification?(journey.from&&!journey.to?({sv:'Vilken station vill du resa till från '+journey.from+'?',en:'Which station are you traveling to from '+journey.from+'?',es:'¿A qué estación quieres viajar desde '+journey.from+'?'}[b.language]||'Please specify the destination station from '+journey.from+'.'):(prompts[b.language]||prompts.en)):verified?formatVerifiedDepartures(selectedLive,b.language)+disruptionText:regionalVerified?[regionalAnswer,scheduledAnswer].filter(Boolean).join('\n\n')+disruptionText:scheduledVerified?scheduledAnswer+disruptionText:unavailableWithAlerts,kind:verified||regionalVerified?'verified_live':scheduledVerified?'verified_schedule':'local_guidance',verified:verified||regionalVerified,evidence_status:journey.unsupportedIntercity?'unsupported_intercity':journey.needsClarification?'needs_stations':verified||regionalVerified?'live_verified':scheduledVerified?'schedule_verified':'live_unavailable',live_diagnostic:regionalVerified?'regional_live_verified':liveDiagnostic,station_corrections:journey.stationCorrections||[],departures:verified?selectedLive:regionalVerified?selectedRegional:scheduledVerified?selectedSchedule:[],source_url:verified?live.sourceUrl:regionalVerified?'https://www.trafiklab.se/':scheduledVerified?scheduled.sourceUrl:null,updated_at:verified?live.updatedAt:regionalVerified?regionalPublished.updatedAt:scheduledVerified?scheduled.updatedAt:null,disruptions,photo_status:b.image?'disabled':'not_supplied',photo_evidence:null,clarify:journey.needsClarification,region:journey.region,workspace:'./?vue=commutvue#vue-router'});
  }
  if(route.domain==='medivue')return respond(200,{domain:'medivue',sub_specialist:'leaflets',answer:text[10],workspace:'./medivue.html',kind:'local_guidance'});
  const current=MEMORY_DOMAINS.includes(b.previous)&&route.domain===b.previous&&b.newCase!==true;
