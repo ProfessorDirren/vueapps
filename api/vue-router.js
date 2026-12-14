@@ -26,6 +26,36 @@ import {classifyImage,ImageRoutingError} from '../core/image-routing.js';
 import {obviousIdentifier,MEMORY_DOMAINS} from '../core/memory.js';
 import {ROUTER_TEXT} from '../apps/router-content.js';
 const json=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+// Keep a short-lived timetable for the regional corridor when requests share a function instance.
+let jordbroTimetable;
+async function loadJordbroTrafiklab(load,apiKey,fetcher,now=Date.now){
+ if(jordbroTimetable?.apiKey!==apiKey||jordbroTimetable?.fetcher!==fetcher){
+  jordbroTimetable={apiKey,fetcher};
+ }
+ const cache=jordbroTimetable;
+ const usableSchedule=maxAge=>{
+  if(!cache.schedule||now()-cache.savedAt>=maxAge)return null;
+  const departures=cache.schedule.departures.filter(d=>Date.parse(d.scheduled)>now());
+  return departures.length?{...cache.schedule,departures}:null;
+ };
+ const recent=usableSchedule(15000);
+ if(recent)return recent;
+ cache.pending??=Promise.resolve().then(load).then(result=>{
+  if(result.status==='scheduled'){
+   cache.schedule=result;
+   cache.savedAt=now();
+  }else if(result.status==='ok'){
+   cache.schedule=null;
+  }
+  return result;
+ }).catch(error=>{
+  const fallback=error instanceof TrafiklabRequestError&&error.category==='rate_limited'&&usableSchedule(60000);
+  if(fallback)return fallback;
+  throw error;
+ }).finally(()=>{cache.pending=null;});
+ return cache.pending;
+}
+
 export async function POST(request){
  let b;try{const raw=await request.text();if(raw.length>4250000)return json(413,{error:'Too large'});b=JSON.parse(raw)}catch{return json(400,{error:'Invalid JSON'})}
  // Video must never be silently treated as a text/image assessment before the shared video pipeline is ready.
@@ -268,7 +298,11 @@ export async function POST(request){
     liveDiagnostic='not_configured';
    }else{
     try{
-     const raw=await createTrafiklabSwedenLive({apiKey:process.env.TRAFIKLAB_API_KEY})({provider:'stockholm',from:journey.from,to:journey.to,transportMode:commuteTransportMode(question)||undefined});
+     const apiKey=process.env.TRAFIKLAB_API_KEY;
+     const transportMode=commuteTransportMode(question);
+     const load=()=>createTrafiklabSwedenLive({apiKey})({provider:'stockholm',from:journey.from,to:journey.to,transportMode:transportMode||undefined});
+     const raw=await (journey.from==='Jordbro'&&journey.to==='Stockholm City'&&transportMode==='TRAIN'
+      ?loadJordbroTrafiklab(load,apiKey,fetch):load());
      live=raw.status==='ok'?normalizeTrafficResult(raw):{status:'unavailable',departures:[]};
      if(raw.status==='scheduled'){
       const departures=await addSlBusCancellations(raw.departures,{from:journey.from,mode:commuteTransportMode(question)});
