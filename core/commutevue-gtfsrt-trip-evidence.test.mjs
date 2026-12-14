@@ -44,7 +44,7 @@ test('never treats GTFS-RT cancelled or deleted trips as active departures',()=>
   else assert.deepEqual(data.trips,[]);
  }
 });
-test('excludes skipped and no-data stop updates while retaining valid stops',()=>{
+test('retains skipped stop identity without predictions and excludes no-data',()=>{
  for(const relationship of [1,2]){
   const ignoredStop=field(2,[...field(4,ascii('Jordbro-stop')),...wireVarint(5,relationship),...departure]);
   const validStop=field(2,[...field(4,ascii('next-stop')),...departure]);
@@ -52,7 +52,8 @@ test('excludes skipped and no-data stop updates while retaining valid stops',()=
   const entityWithSkipped=field(2,[...field(1,ascii('e1')),...updateWithSkipped]);
   const data=extractGTFSRealtimeTripEvidence(Uint8Array.from([...header,...entityWithSkipped]));
   assert.equal(data.trips.length,1);
-  assert.deepEqual(data.trips[0].stops.map(x=>x.stopId),['next-stop']);
+  assert.deepEqual(data.trips[0].stops.map(x=>x.stopId),relationship===1?['Jordbro-stop','next-stop']:['next-stop']);
+  if(relationship===1)assert.deepEqual(data.trips[0].stops[0],{stopId:'Jordbro-stop',skipped:true,arrival:null,departure:null});
  }
 });
 
