@@ -96,3 +96,19 @@ test('publication retains verified cancellations without predictions and preserv
  assert.equal(result.status,'ready');assert.equal(result.updatedAt,new Date(now-1000).toISOString());
  const [d]=result.departures;assert.equal(d.cancelled,true);assert.equal(d.predictedDeparture,null);assert.equal(d.predictedArrival,null);assert.equal(d.delayMinutes,null);
 });
+
+
+test('cancelled-only regional feed is publishable only with a fresh provider timestamp',()=>{
+ const cancelled={...departure,cancelled:true,scheduled:new Date(now+60000).toISOString(),predictedDeparture:null};
+ const publish=feedTimestampMs=>prepareRegionalPublication({proof:{...proof,feedTimestampMs,departures:[cancelled]},enabled:true,now});
+ const result=publish(now-120000);
+ assert.equal(result.status,'ready');
+ assert.equal(result.updatedAt,new Date(now-120000).toISOString());
+ assert.equal(result.departures[0].cancelled,true);
+ assert.equal(result.departures[0].predictedDeparture,null);
+ for(const timestamp of [undefined,now-120001,now+1]){
+  const rejected=publish(timestamp);
+  assert.equal(rejected.reason,'stale_or_missing_feed');
+  assert.deepEqual(rejected.departures,[]);
+ }
+});
