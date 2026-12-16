@@ -59,7 +59,7 @@ export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map()
    const scheduledMs=stopEventInstant({delaySeconds:0},scheduledDeparture,serviceDate);
    if(!Number.isSafeInteger(scheduledMs)||scheduledMs<now||scheduledMs>now+7200000)continue;
    const meta=tripMetadata instanceof Map?tripMetadata.get(trip.tripId)||{}:{};
-   departures.push({tripId:trip.tripId,originStopId:ids[originIndex],destinationStopId:ids[destinationIndex],scheduledDeparture,scheduled:new Date(scheduledMs).toISOString(),routeShortName:meta.routeShortName||null,tripHeadsign:meta.tripHeadsign||null,cancelled:true,predictedDeparture:null,predictedArrival:null,delayMinutes:null,evidence:'regional_trip_update'});
+   departures.push({tripId:trip.tripId,originStopId:ids[originIndex],destinationStopId:ids[destinationIndex],scheduledDeparture,scheduled:new Date(scheduledMs).toISOString(),routeShortName:meta.routeShortName||null,routeLongName:meta.routeLongName||null,tripHeadsign:meta.tripHeadsign||null,tripShortName:meta.tripShortName||null,cancelled:true,predictedDeparture:null,predictedArrival:null,delayMinutes:null,evidence:'regional_trip_update'});
    continue;
   }
   if(originUpdates.length!==1)continue;
