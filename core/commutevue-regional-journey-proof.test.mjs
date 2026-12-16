@@ -175,3 +175,12 @@ test('skipped origin or destination cancels only the requested dated journey',()
  }
  assert.equal(prove([...stops,{stopId:'S',skipped:true}]).departures[0].cancelled,undefined);
 });
+
+test('cancelled regional journeys preserve route and train metadata',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const tripStops=new Map([['trip-1',[{stop:'J',departureTime:'10:05:00'},{stop:'C'}]]]);
+ const meta={routeShortName:'43',routeLongName:'Regional rail',tripHeadsign:'C',tripShortName:'123'};
+ const result=verifyRegionalJourney({...input,now,serviceDate,tripStops,tripMetadata:new Map([['trip-1',meta]]),evidence:{...input.evidence,feedTimestampMs:now-1000,trips:[{tripId:'trip-1',startDate:serviceDate,cancelled:true,stops:[]}]}});
+ assert.equal(result.status,'route_matched');
+ for(const [key,value] of Object.entries(meta))assert.equal(result.departures[0][key],value);
+});
