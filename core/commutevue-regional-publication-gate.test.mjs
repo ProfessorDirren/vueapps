@@ -112,3 +112,32 @@ test('cancelled-only regional feed is publishable only with a fresh provider tim
   assert.deepEqual(rejected.departures,[]);
  }
 });
+
+test('regional publication retains safe optional labels for active and cancelled trips',()=>{
+ const labels={routeLongName:'Pendeltåg',tripShortName:'1234'};
+ const arrival=new Date(now+1500000).toISOString();
+ const active={...departure,...labels,predictedArrival:arrival,delayMinutes:4};
+ const cancelled={...active,tripId:'cancelled',cancelled:true,scheduled:new Date(now+60000).toISOString()};
+ const result=prepareRegionalPublication({proof:{...proof,feedTimestampMs:now-1000,departures:[active,cancelled]},enabled:true,now});
+ assert.equal(result.status,'ready');
+ assert.equal(result.updatedAt,new Date(now-1000).toISOString());
+ const [c,a]=result.departures;
+ for(const d of [c,a]){
+  assert.equal(d.routeLongName,labels.routeLongName);
+  assert.equal(d.tripShortName,labels.tripShortName);
+ }
+ assert.equal(c.cancelled,true);
+ assert.equal(c.predictedDeparture,null);
+ assert.equal(c.predictedArrival,null);
+ assert.equal(c.delayMinutes,null);
+ assert.equal(a.predictedArrival,arrival);
+ assert.equal(a.delayMinutes,4);
+ for(const d of [active,cancelled]){
+  for(const invalid of [undefined,null,123,'','x'.repeat(121),'bad\nlabel']){
+   const p=prepareRegionalPublication({proof:{...proof,departures:[{...d,routeLongName:invalid,tripShortName:invalid}]},enabled:true,now});
+   assert.equal(p.status,'ready');
+   assert.equal(p.departures[0].routeLongName,null);
+   assert.equal(p.departures[0].tripShortName,null);
+  }
+ }
+});
