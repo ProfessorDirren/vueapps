@@ -12,6 +12,16 @@ import {specialistExample} from './specialist-examples.js';
 import {createAnswerSpeech} from './answer-speech.js';
 const answerSpeech=createAnswerSpeech();
 const $=id=>document.getElementById(id),panel=$('vue-router'),input=$('vue-router-question');
+const skivbackShortcut=document.createElement('p');
+const skivbackLink=document.createElement('a');
+skivbackLink.href='https://skivback.nu/';
+skivbackLink.target='_blank';
+skivbackLink.rel='noopener noreferrer';
+skivbackLink.style.color='var(--gd-aqua, #70d6bb)';
+skivbackShortcut.hidden=true;
+skivbackShortcut.append(skivbackLink);
+$('vue-router-hint').after(skivbackShortcut);
+
 let busy=false,active=null,photo=null,loadingPhoto=false;const memories=new Map();let storage=null;let favoritesStorage=null;try{favoritesStorage=localStorage}catch{}// Keep stored assessments available, but never reopen one on a fresh page load.
 try{storage=sessionStorage}catch{}
 const favorite=readFavorite(favoritesStorage).favorite;if(favorite&&active?.domain!==favorite){const m=new VueMemory({domain:favorite,storage});memories.set(favorite,m);active={domain:favorite,memory:m,caseId:null}}
@@ -53,7 +63,10 @@ Object.assign(previousAnswerNotices,{
  fa:'پاسخ قبلی (زبان اصلی؛ ترجمه نشده)'
 });
 function updateAnswerLanguageNotices(){for(const article of $('vue-router-replies').querySelectorAll('article[data-answer-language]')){const lang=article.dataset.answerLanguage;let notice=article.querySelector('[data-original-language-notice]');if(lang===document.documentElement.lang){notice?.remove();continue}if(!notice){notice=document.createElement('p');notice.dataset.originalLanguageNotice='';notice.setAttribute('role','note');article.insertBefore(notice,article.firstChild)}notice.textContent=(previousAnswerNotices[document.documentElement.lang]||previousAnswerNotices.en)+(lang==='und'?'':' · '+lang.toUpperCase());}}
-function render(){updateAnswerLanguageNotices();$('vue-router-photo-drop').textContent=photoDropLabels[document.documentElement.lang]||photoDropLabels.en;for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);const send=$('vue-router-send');
+function render(){
+ skivbackShortcut.hidden=active?.domain!=='vinylvue';
+ skivbackLink.textContent=document.documentElement.lang==='sv'?'Öppna Skivback ↗':'Open Skivback ↗';
+ updateAnswerLanguageNotices();$('vue-router-photo-drop').textContent=photoDropLabels[document.documentElement.lang]||photoDropLabels.en;for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);const send=$('vue-router-send');
 send.textContent=t()[photo?20:0];
 if(photo){
  const photoAction=$('vue-router-photo-action');
