@@ -63,10 +63,10 @@ Object.assign(previousAnswerNotices,{
  fa:'پاسخ قبلی (زبان اصلی؛ ترجمه نشده)'
 });
 function updateAnswerLanguageNotices(){for(const article of $('vue-router-replies').querySelectorAll('article[data-answer-language]')){const lang=article.dataset.answerLanguage;let notice=article.querySelector('[data-original-language-notice]');if(lang===document.documentElement.lang){notice?.remove();continue}if(!notice){notice=document.createElement('p');notice.dataset.originalLanguageNotice='';notice.setAttribute('role','note');article.insertBefore(notice,article.firstChild)}notice.textContent=(previousAnswerNotices[document.documentElement.lang]||previousAnswerNotices.en)+(lang==='und'?'':' · '+lang.toUpperCase());}}
-function render(){
+function render(){updateAnswerLanguageNotices();
  skivbackShortcut.hidden=active?.domain!=='vinylvue';
  skivbackLink.textContent=document.documentElement.lang==='sv'?'Öppna Skivback ↗':'Open Skivback ↗';
- updateAnswerLanguageNotices();$('vue-router-photo-drop').textContent=photoDropLabels[document.documentElement.lang]||photoDropLabels.en;for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);const send=$('vue-router-send');
+ $('vue-router-photo-drop').textContent=photoDropLabels[document.documentElement.lang]||photoDropLabels.en;for(const heading of $('vue-router-replies').querySelectorAll('strong[data-vue-domain]'))heading.textContent=vueTitle(heading.dataset.vueDomain);panel.querySelectorAll('[data-router]').forEach(el=>el.textContent=t()[Number(el.dataset.router)]);input.placeholder=photo?t()[24]:specialistExample(active?.domain,document.documentElement.lang,t()[2]);const send=$('vue-router-send');
 send.textContent=t()[photo?20:0];
 if(photo){
  const photoAction=$('vue-router-photo-action');
