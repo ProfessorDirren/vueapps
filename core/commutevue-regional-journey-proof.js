@@ -53,6 +53,9 @@ export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map()
   stages.matchedRoutes++;
   const originUpdates=matchingStopUpdates(trip.stops,ids[originIndex],stops[originIndex]?.sequence);
   const destinationUpdates=matchingStopUpdates(trip.stops,ids[destinationIndex],stops[destinationIndex]?.sequence);
+  // A contradictory or duplicate endpoint update must not hide a skipped stop.
+  const ambiguousSkipped=(id,sequence,matched)=>matched.length!==1&&(trip.stops||[]).some(u=>u?.skipped===true&&(u.stopId===id||(Number.isInteger(sequence)&&u.stopSequence===sequence)));
+  if(trip.cancelled!==true&&(ambiguousSkipped(ids[originIndex],stops[originIndex]?.sequence,originUpdates)||ambiguousSkipped(ids[destinationIndex],stops[destinationIndex]?.sequence,destinationUpdates)))continue;
   if(trip.cancelled===true||originUpdates[0]?.skipped===true||destinationUpdates[0]?.skipped===true){
    if(!serviceDate||trip.startDate!==serviceDate)continue;
    const scheduledDeparture=stops[originIndex]?.departureTime;
