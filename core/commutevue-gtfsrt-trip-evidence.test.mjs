@@ -72,3 +72,24 @@ test('retains sequence-only updates for matching against static GTFS',()=>{
  const [decoded]=extractGTFSRealtimeTripEvidence(Uint8Array.from([...header,...sequenceEntity])).trips;
  assert.deepEqual(decoded.stops,[{stopId:null,stopSequence:17,arrival:null,departure:{delaySeconds:120,unixTime:60}}]);
 });
+
+test('retains complete alternative cancellation identity separately from verified trip IDs',()=>{
+ const make=(direction=0,relationship=3,includeDate=true,deleted=false)=>{
+  const d=field(1,[...field(5,ascii('route-42')),...wireVarint(6,direction),...field(2,ascii('25:15:00')),...(includeDate?field(3,ascii('20261218')):[]),...wireVarint(4,relationship)]);
+  return field(2,[...field(1,ascii('alt')),...(deleted?wireVarint(2,1):[]),...field(3,d)]);
+ };
+ const stampedHeader=field(1,[...field(1,ascii('2.0')),...wireVarint(3,1797630000)]);
+ const decode=(...entities)=>extractGTFSRealtimeTripEvidence(Uint8Array.from([...stampedHeader,...entities.flat()]));
+ for(const direction of [0,1]){
+  const data=decode(make(direction));
+  assert.equal(data.feedTimestampMs,1797630000000);
+  assert.deepEqual(data.trips,[]);
+  assert.deepEqual(data.unresolvedCancellations,[{routeId:'route-42',directionId:direction,startTime:'25:15:00',startDate:'20261218',cancelled:true}]);
+ }
+ for(const invalid of [make(2),make(0,0),make(0,3,false),make(0,3,true,true)]){
+  const data=decode(invalid);
+  assert.deepEqual(data.trips,[]);
+  assert.equal(data.unresolvedCancellations,undefined);
+ }
+ assert.throws(()=>extractGTFSRealtimeTripEvidence(Uint8Array.from([...stampedHeader,...make(),...entity]),{maxTrips:1}),GTFSRealtimeDecodeError);
+});
