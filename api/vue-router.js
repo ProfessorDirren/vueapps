@@ -346,6 +346,30 @@ export async function POST(request){
    .sort((a,b)=>Number(b.type==='cancellation')-Number(a.type==='cancellation')).slice(0,5);
   const disruptionLines=currentAlerts.map(a=>formatDisruptionAlert(a,b.language)).join('\n');
   const disruptionText=disruptionLines?'\n'+disruptionLines:'';
+  if(tyresoeBus&&!journey.needsClarification&&liveDiagnostic==='provider_station_not_found'){
+   const now=new Date();
+   const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'short'}).format(now);
+   const currentTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+   const after=question.match(/\befter\s+(?:kl\.?\s*)?([01]?\d|2[0-3])[.:]([0-5]\d)(?=\s|[?!]|$)/iu);
+   const requestedTime=after?after[1].padStart(2,'0')+':'+after[2]:currentTime;
+   const start=requestedTime>currentTime?requestedTime:currentTime;
+   const timetable=await planNationalSwedenJourney(journey.from,journey.to,{
+    apiKey:process.env.RESROBOT_API_KEY,busOnly:true,directOnly:true,earliestDeparture:true,
+    departureWindow:{date,start,end:'23:59'}
+   });
+   if(timetable.status==='schedule_available'){
+    const heading=b.language==='sv'?'Tidtabell från ResRobot (realtid ej verifierad)':'ResRobot timetable (realtime unverified)';
+    const rows=timetable.trips.map(trip=>{
+     const bus=trip.legs.find(leg=>leg.mode!=='WALK');
+     const line=bus?.publicLine?' · '+bus.publicLine:'';
+     return trip.departure.slice(11,16)+' → '+trip.arrival.slice(11,16)+line;
+    });
+    return respond(200,{domain:'commutvue',answer:heading+'\n'+rows.join('\n')+disruptionText,
+     kind:'verified_schedule',verified:false,evidence_status:'schedule_verified',live_diagnostic:liveDiagnostic,
+     departures:[],source_url:'https://www.trafiklab.se/',updated_at:null,disruptions,clarify:false,
+     region:journey.region,workspace:'./?vue=commutvue#vue-router'});
+   }
+  }
   const prioritizeCancellation=currentAlerts[0]?.type==='cancellation';
   const verified=live?.status==='ok';
   let regionalVerified=!verified&&regionalPublished?.status==='ready'&&regionalPublished.departures.length>0;
