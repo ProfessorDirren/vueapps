@@ -184,3 +184,15 @@ test('cancelled regional journeys preserve route and train metadata',()=>{
  assert.equal(result.status,'route_matched');
  for(const [key,value] of Object.entries(meta))assert.equal(result.departures[0][key],value);
 });
+
+test('conflicting skipped destination cannot be published as a running journey',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const tripStops=new Map([['trip-1',[{stop:'J',sequence:1,departureTime:'10:05:00'},{stop:'C',sequence:2}]]]);
+ const origin={stopId:'J',departure:{unixTime:now/1000+300}};
+ const destination={stopId:'C',arrival:{unixTime:now/1000+1500}};
+ for(const skipped of [{stopId:'C',skipped:true},{stopId:'wrong',stopSequence:2,skipped:true}]){
+  const result=verifyRegionalJourney({...input,now,serviceDate,tripStops,evidence:{...input.evidence,feedTimestampMs:now-1000,trips:[{tripId:'trip-1',startDate:serviceDate,stops:[origin,destination,skipped]}]}});
+  assert.equal(result.status,'unavailable');
+  assert.deepEqual(result.departures,[]);
+ }
+});
