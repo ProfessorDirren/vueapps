@@ -96,7 +96,9 @@ export async function POST(request){
   // Keep the arrival constraint out of the station-name parser.
   const routeQuestion=arrivalDeadline?question.replace(/\b(?:och\s+)?(?:(?:jag\s+)?(?:vill|måste|ska)\s+)?(?:vara\s+)?(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?\d{1,2}[.:]\d{2}\s+(?:(?:idag|i dag)\b|den\s+\d{1,2}\s+\p{L}+(?:\s+\d{4})?)/iu,'').trim():question;
   const aroundTime=!arrivalDeadline&&/\s+runt\s+(?:kl\.?\s*)?(\d{1,2})[.:](\d{2})\s*(?:\?)?$/iu.exec(routeQuestion);
-  let journey=parseCommuteQuestion(aroundTime?routeQuestion.slice(0,aroundTime.index):routeQuestion);
+  const afterTime=!arrivalDeadline&&/\s+(?:nu\s+)?efter\s+(?:kl\.?\s*)?([01]?\d|2[0-3])[.:]([0-5]\d)\s*\??$/iu.exec(routeQuestion);
+  const timeConstraint=aroundTime||afterTime;
+  let journey=parseCommuteQuestion(timeConstraint?routeQuestion.slice(0,timeConstraint.index):routeQuestion);
   // A destination-only reply may complete the immediately preceding journey question.
   // Never infer a route from unrelated history or from an unrecognized station.
   if(!journey.from&&!journey.to&&Array.isArray(b.history)&&b.history.length){
@@ -350,8 +352,7 @@ export async function POST(request){
    const now=new Date();
    const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'short'}).format(now);
    const currentTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
-   const after=question.match(/\befter\s+(?:kl\.?\s*)?([01]?\d|2[0-3])[.:]([0-5]\d)(?=\s|[?!]|$)/iu);
-   const requestedTime=after?after[1].padStart(2,'0')+':'+after[2]:currentTime;
+   const requestedTime=afterTime?afterTime[1].padStart(2,'0')+':'+afterTime[2]:currentTime;
    const start=requestedTime>currentTime?requestedTime:currentTime;
    const timetable=await planNationalSwedenJourney(journey.from,journey.to,{
     apiKey:process.env.RESROBOT_API_KEY,busOnly:true,directOnly:true,earliestDeparture:true,
