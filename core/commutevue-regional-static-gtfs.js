@@ -104,11 +104,11 @@ export function parseRegionalServiceMetadata({tripsCsv,routesCsv,calendarCsv='',
   const rows=[];for(const line of lines){if(!line.trim())continue;if(rows.length>=maxRows)throw new Error('Regional GTFS metadata row limit');const cells=parseCSV(line.replaceAll(String.fromCharCode(13),''));rows.push(Object.fromEntries(Object.entries(indexes).map(([k,i])=>[k,i<0?'':cells[i]||''])));}
   return rows;
  };
- const trips=read(tripsCsv,['trip_id','route_id','service_id'],300000,['trip_headsign','trip_short_name']);
+ const trips=read(tripsCsv,['trip_id','route_id','service_id'],300000,['trip_headsign','trip_short_name','direction_id']);
  const routes=read(routesCsv,['route_id','route_type'],10000,['route_short_name','route_long_name']);
  const calendars=calendarCsv?read(calendarCsv,['service_id','monday','tuesday','wednesday','thursday','friday','saturday','sunday','start_date','end_date'],10000):[];
  const exceptions=calendarDatesCsv?read(calendarDatesCsv,['service_id','date','exception_type'],100000):[];
- const tripById=new Map();for(const row of trips){if(!row.trip_id||!row.route_id||!row.service_id||tripById.has(row.trip_id))throw new Error('Invalid or duplicate GTFS trip metadata');tripById.set(row.trip_id,{routeId:row.route_id,serviceId:row.service_id,tripHeadsign:row.trip_headsign||null,tripShortName:row.trip_short_name||null});}
+ const tripById=new Map();for(const row of trips){if(!row.trip_id||!row.route_id||!row.service_id||tripById.has(row.trip_id))throw new Error('Invalid or duplicate GTFS trip metadata');tripById.set(row.trip_id,{routeId:row.route_id,directionId:['0','1'].includes(row.direction_id)?Number(row.direction_id):null,serviceId:row.service_id,tripHeadsign:row.trip_headsign||null,tripShortName:row.trip_short_name||null});}
  const routeTypes=new Map(),routeDetails=new Map();for(const row of routes){if(!row.route_id||routeTypes.has(row.route_id)||!/^[0-9]+$/.test(row.route_type))throw new Error('Invalid or duplicate GTFS route metadata');routeTypes.set(row.route_id,Number(row.route_type));routeDetails.set(row.route_id,{routeShortName:row.route_short_name||null,routeLongName:row.route_long_name||null});}
  const serviceCalendars=new Map();for(const row of calendars){if(!/^[0-9]{8}$/.test(row.start_date)||!/^[0-9]{8}$/.test(row.end_date)||serviceCalendars.has(row.service_id))throw new Error('Invalid GTFS service calendar');serviceCalendars.set(row.service_id,row);}
  const serviceExceptions=new Map();for(const row of exceptions){if(!/^[0-9]{8}$/.test(row.date)||!['1','2'].includes(row.exception_type))throw new Error('Invalid GTFS service exception');if(!serviceExceptions.has(row.service_id))serviceExceptions.set(row.service_id,new Map());serviceExceptions.get(row.service_id).set(row.date,Number(row.exception_type));}
@@ -134,7 +134,7 @@ export function filterRegionalActiveTrips(trips,metadata,serviceDate,{routeTypes
   const exception=metadata.serviceExceptions.get(trip.serviceId)?.get(serviceDate);
   const calendar=metadata.serviceCalendars.get(trip.serviceId);
   const active=exception===1?true:exception===2?false:!!calendar&&serviceDate>=calendar.start_date&&serviceDate<=calendar.end_date&&calendar[weekday]==='1';
-  if(active){filtered.set(tripId,sequence);const route=metadata.routeDetails?.get(trip.routeId)||{};tripMetadata.set(tripId,{routeShortName:route.routeShortName||null,routeLongName:route.routeLongName||null,tripHeadsign:trip.tripHeadsign||null,tripShortName:trip.tripShortName||null});const key=type===undefined?'unknown':String(type);activeByType[key]=(activeByType[key]||0)+1;}else inactive++;
+  if(active){filtered.set(tripId,sequence);const route=metadata.routeDetails?.get(trip.routeId)||{};tripMetadata.set(tripId,{routeId:trip.routeId,directionId:trip.directionId,routeShortName:route.routeShortName||null,routeLongName:route.routeLongName||null,tripHeadsign:trip.tripHeadsign||null,tripShortName:trip.tripShortName||null});const key=type===undefined?'unknown':String(type);activeByType[key]=(activeByType[key]||0)+1;}else inactive++;
  }
  return {trips:filtered,tripMetadata,serviceDate,activeTripCount:filtered.size,inactiveTripCount:inactive,excludedRouteTypeTripCount:excluded,missingMetadataTripCount:missing,unknownRouteTypeTripCount:unknown,activeByType};
 }
