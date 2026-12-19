@@ -13,7 +13,7 @@ import {runRegionalRouterShadow,runRegionalRouterPublication} from '../core/comm
 import {normalizeTrafficResult,COMMUT_MESSAGES,commuteLocale} from '../core/commutvue.js';
 import {parseCommuteQuestion,commuteTransportMode} from '../core/commutvue-query.js';
 import {isTyresoBusCorridor,planNationalSwedenJourney,parseSwedishArrivalDeadline,parseSpanishArrivalDeadline} from '../core/commutvue-resrobot.js';
-import {formatRegionalDepartures,formatVerifiedDepartures} from '../core/commutvue-format.js';
+import {formatRegionalDepartures,formatVerifiedDepartures,selectCommuteDepartures} from '../core/commutvue-format.js';
 import {formatDisruptionAlert,queryDisruptions} from '../core/commutvue-disruptions.js';
 import {POST as analyzeAnimal} from '../core/anivue-vision.js';
 import {usableImage} from '../core/image-input.js';
@@ -418,10 +418,7 @@ export async function POST(request){
     ?scheduled.departures.filter(d=>!regionalScheduledTimes.has(d.line+'|'+scheduledClock.format(new Date(d.scheduled))))
     :[];
   // Select across both sources by departure time before rendering the source labels.
-  const selectedDepartures=[
-   ...regionalDepartures.map(d=>({departure:d,time:d.predictedDeparture,regional:true})),
-   ...scheduleOnlyDepartures.map(d=>({departure:d,time:d.scheduled,regional:false}))
-  ].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)).slice(0,departureLimit);
+  const selectedDepartures=selectCommuteDepartures(regionalDepartures,scheduleOnlyDepartures,departureLimit);
   const selectedRegional=selectedDepartures.filter(row=>row.regional).map(row=>row.departure);
   const selectedSchedule=selectedDepartures.filter(row=>!row.regional).map(row=>row.departure);
   if(regionalVerified&&!selectedRegional.length&&selectedSchedule.length){

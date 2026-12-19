@@ -65,3 +65,14 @@ export function formatRegionalDepartures(departures,language='en'){
   return lines.join('\n');
  }).join('\n\n')+'\n\n'+regionalDetails.source;
 }
+
+/** Interleave verified regional and timetable-only rows before applying the
+ * requested count. A cancellation is ordered by its scheduled instant, never
+ * by an absent or conflicting prediction.
+ */
+export function selectCommuteDepartures(regionalDepartures,scheduleOnlyDepartures,departureLimit){
+ return [
+  ...regionalDepartures.map(d=>({departure:d,time:d.cancelled===true?d.scheduled:d.predictedDeparture,regional:true})),
+  ...scheduleOnlyDepartures.map(d=>({departure:d,time:d.scheduled,regional:false}))
+ ].filter(row=>Number.isFinite(Date.parse(row.time))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)).slice(0,departureLimit);
+}

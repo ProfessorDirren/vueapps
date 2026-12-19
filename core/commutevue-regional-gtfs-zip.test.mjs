@@ -82,3 +82,15 @@ test('extracts bounded trip, route and service calendar metadata from the region
  assert.match(files.calendarCsv,/20261231/);
  assert.match(files.calendarDatesCsv,/20261121/);
 });
+
+test('regional ZIP retains optional frequencies metadata and distinguishes malformed archives',()=>{
+ const entries=[['trips.txt','route_id,service_id,trip_id\nr1,s1,t1\n'],['routes.txt','route_id,route_type\nr1,2\n']];
+ const frequencies='trip_id,start_time,end_time,headway_secs,exact_times\nt1,08:00:00,09:00:00,600,0\n';
+ assert.equal(parseRegionalGTFSServiceMetadataZip(storedZipMany(entries)).frequenciesCsv,'');
+ assert.equal(parseRegionalGTFSServiceMetadataZip(storedZipMany([...entries,['frequencies.txt',frequencies]])).frequenciesCsv,frequencies);
+ assert.throws(()=>parseRegionalGTFSServiceMetadataZip(storedZipMany([...entries,['frequencies.txt',frequencies],['frequencies.txt',frequencies]])),/Unsafe or duplicate/);
+ const zip=storedZipMany([...entries,['frequencies.txt',frequencies]]);
+ const central=zip.lastIndexOf(Buffer.from([0x50,0x4b,0x01,0x02]));
+ zip.writeUInt32LE(33*1024*1024,central+24);
+ assert.throws(()=>parseRegionalGTFSServiceMetadataZip(zip),/Unsafe or duplicate/);
+});

@@ -94,7 +94,7 @@ export function findRegionalDirectJourneys(trips, stops, {originName='Jordbro', 
 
 
 /** Parse bounded trip, route and service-calendar tables from the same regional feed. */
-export function parseRegionalServiceMetadata({tripsCsv,routesCsv,calendarCsv='',calendarDatesCsv=''}) {
+export function parseRegionalServiceMetadata({tripsCsv,routesCsv,calendarCsv='',calendarDatesCsv='',frequenciesCsv=null}) {
  const read=(csv,required,maxRows=300000,optional=[])=>{
   if(typeof csv!=='string'||csv.length>32*1024*1024)throw new Error('Invalid regional GTFS metadata file');
   const normalized=csv.charCodeAt(0)===0xFEFF?csv.slice(1):csv;
@@ -104,15 +104,22 @@ export function parseRegionalServiceMetadata({tripsCsv,routesCsv,calendarCsv='',
   const rows=[];for(const line of lines){if(!line.trim())continue;if(rows.length>=maxRows)throw new Error('Regional GTFS metadata row limit');const cells=parseCSV(line.replaceAll(String.fromCharCode(13),''));rows.push(Object.fromEntries(Object.entries(indexes).map(([k,i])=>[k,i<0?'':cells[i]||''])));}
   return rows;
  };
- const trips=read(tripsCsv,['trip_id','route_id','service_id'],300000,['trip_headsign','trip_short_name']);
+ const trips=read(tripsCsv,['trip_id','route_id','service_id'],300000,['trip_headsign','trip_short_name','direction_id']);
  const routes=read(routesCsv,['route_id','route_type'],10000,['route_short_name','route_long_name']);
  const calendars=calendarCsv?read(calendarCsv,['service_id','monday','tuesday','wednesday','thursday','friday','saturday','sunday','start_date','end_date'],10000):[];
  const exceptions=calendarDatesCsv?read(calendarDatesCsv,['service_id','date','exception_type'],100000):[];
- const tripById=new Map();for(const row of trips){if(!row.trip_id||!row.route_id||!row.service_id||tripById.has(row.trip_id))throw new Error('Invalid or duplicate GTFS trip metadata');tripById.set(row.trip_id,{routeId:row.route_id,serviceId:row.service_id,tripHeadsign:row.trip_headsign||null,tripShortName:row.trip_short_name||null});}
+ const tripById=new Map();for(const row of trips){if(!row.trip_id||!row.route_id||!row.service_id||tripById.has(row.trip_id))throw new Error('Invalid or duplicate GTFS trip metadata');tripById.set(row.trip_id,{routeId:row.route_id,directionId:['0','1'].includes(row.direction_id)?Number(row.direction_id):null,serviceId:row.service_id,tripHeadsign:row.trip_headsign||null,tripShortName:row.trip_short_name||null});}
  const routeTypes=new Map(),routeDetails=new Map();for(const row of routes){if(!row.route_id||routeTypes.has(row.route_id)||!/^[0-9]+$/.test(row.route_type))throw new Error('Invalid or duplicate GTFS route metadata');routeTypes.set(row.route_id,Number(row.route_type));routeDetails.set(row.route_id,{routeShortName:row.route_short_name||null,routeLongName:row.route_long_name||null});}
  const serviceCalendars=new Map();for(const row of calendars){if(!/^[0-9]{8}$/.test(row.start_date)||!/^[0-9]{8}$/.test(row.end_date)||serviceCalendars.has(row.service_id))throw new Error('Invalid GTFS service calendar');serviceCalendars.set(row.service_id,row);}
  const serviceExceptions=new Map();for(const row of exceptions){if(!/^[0-9]{8}$/.test(row.date)||!['1','2'].includes(row.exception_type))throw new Error('Invalid GTFS service exception');if(!serviceExceptions.has(row.service_id))serviceExceptions.set(row.service_id,new Map());serviceExceptions.get(row.service_id).set(row.date,Number(row.exception_type));}
- return {tripById,routeTypes,routeDetails,serviceCalendars,serviceExceptions};
+ const frequencyTripIds=frequenciesCsv===null?null:new Set();
+ if(frequencyTripIds&&frequenciesCsv){
+  for(const row of read(frequenciesCsv,['trip_id'],300000)){
+   if(!tripById.has(row.trip_id))throw new Error('Unknown GTFS frequency trip');
+   frequencyTripIds.add(row.trip_id);
+  }
+ }
+ return {tripById,routeTypes,routeDetails,serviceCalendars,serviceExceptions,frequencyTripIds};
 }
 
 /** Filter any GTFS route_type, including extended GTFS types, by service calendar.
@@ -134,7 +141,7 @@ export function filterRegionalActiveTrips(trips,metadata,serviceDate,{routeTypes
   const exception=metadata.serviceExceptions.get(trip.serviceId)?.get(serviceDate);
   const calendar=metadata.serviceCalendars.get(trip.serviceId);
   const active=exception===1?true:exception===2?false:!!calendar&&serviceDate>=calendar.start_date&&serviceDate<=calendar.end_date&&calendar[weekday]==='1';
-  if(active){filtered.set(tripId,sequence);const route=metadata.routeDetails?.get(trip.routeId)||{};tripMetadata.set(tripId,{routeShortName:route.routeShortName||null,routeLongName:route.routeLongName||null,tripHeadsign:trip.tripHeadsign||null,tripShortName:trip.tripShortName||null});const key=type===undefined?'unknown':String(type);activeByType[key]=(activeByType[key]||0)+1;}else inactive++;
+  if(active){filtered.set(tripId,sequence);const route=metadata.routeDetails?.get(trip.routeId)||{};tripMetadata.set(tripId,{routeId:trip.routeId,directionId:trip.directionId,routeShortName:route.routeShortName||null,routeLongName:route.routeLongName||null,tripHeadsign:trip.tripHeadsign||null,tripShortName:trip.tripShortName||null});const key=type===undefined?'unknown':String(type);activeByType[key]=(activeByType[key]||0)+1;}else inactive++;
  }
  return {trips:filtered,tripMetadata,serviceDate,activeTripCount:filtered.size,inactiveTripCount:inactive,excludedRouteTypeTripCount:excluded,missingMetadataTripCount:missing,unknownRouteTypeTripCount:unknown,activeByType};
 }
@@ -143,4 +150,67 @@ export function filterRegionalActiveTrips(trips,metadata,serviceDate,{routeTypes
 export function filterRegionalActiveRailTrips(trips,metadata,serviceDate) {
  const result=filterRegionalActiveTrips(trips,metadata,serviceDate,{routeTypes:new Set([2])});
  return {...result,railTripCount:result.activeTripCount,nonRailTripCount:result.excludedRouteTypeTripCount};
+}
+
+/** Resolve only against a complete, unfiltered active service-day index.
+ * Caller must establish completeness and exclude frequency-based trips.
+ * A filtered snapshot must never be supplied as complete evidence.
+ */
+export function resolveRegionalCancellationIdentity(descriptor, active, {complete=false, frequencyTripIds=null}={}) {
+ if(complete!==true || !(frequencyTripIds instanceof Set) || !descriptor || !active ||
+    !(active.trips instanceof Map) || !(active.tripMetadata instanceof Map) ||
+    active.serviceDate!==descriptor.startDate || !descriptor.routeId ||
+    ![0,1].includes(descriptor.directionId) ||
+    !/^\d{2}:[0-5]\d:[0-5]\d$/.test(descriptor.startTime||'')) return null;
+ let match=null;
+ for(const [id,stops] of active.trips){
+  const meta=active.tripMetadata.get(id);
+  if(!meta || !Array.isArray(stops) || !stops.length) return null;
+  if(meta.routeId!==descriptor.routeId) continue;
+  if(meta.directionId!==0 && meta.directionId!==1) return null;
+  if(meta.directionId!==descriptor.directionId) continue;
+  if(frequencyTripIds.has(id)) return null;
+  const start=stops[0]?.departureTime;
+  if(!/^\d{2}:[0-5]\d:[0-5]\d$/.test(start||'')) return null;
+  if(start!==descriptor.startTime) continue;
+  if(match!==null) return null;
+  match=id;
+ }
+ return match;
+}
+
+/** Establish completeness from the original archive tables, not a selected snapshot. */
+export function buildCompleteRegionalCancellationIndex(trips, metadata, serviceDate) {
+ if (!(trips instanceof Map) || !(metadata?.tripById instanceof Map) || !(metadata.frequencyTripIds instanceof Set) || trips.size !== metadata.tripById.size) return null;
+ for (const [id, trip] of metadata.tripById) {
+  const stops=trips.get(id);
+  if (!Array.isArray(stops) || !stops.length || !metadata.routeTypes.has(trip.routeId) || (!metadata.serviceCalendars.has(trip.serviceId) && !metadata.serviceExceptions.has(trip.serviceId))) return null;
+ }
+ const active=filterRegionalActiveTrips(trips,metadata,serviceDate);
+ if (active.missingMetadataTripCount || active.excludedRouteTypeTripCount || active.unknownRouteTypeTripCount) return null;
+ return {active,complete:true,frequencyTripIds:metadata.frequencyTripIds};
+}
+
+/** Compute compact certificates in one pass over the complete active archive.
+ * Unknown directions invalidate their entire route; frequency-based or
+ * untimed trips invalidate their direction. A duplicate start time is never
+ * certified, even if the other trip will be omitted from the corridor.
+ */
+export function certifyRegionalCancellationTrips(index){
+ const certified=new Set();
+ if(index?.complete!==true||!(index.frequencyTripIds instanceof Set)||!(index.active?.trips instanceof Map)||!(index.active?.tripMetadata instanceof Map))return certified;
+ const badRoutes=new Set(),badDirections=new Set(),byIdentity=new Map();
+ for(const [id,stops] of index.active.trips){
+  const meta=index.active.tripMetadata.get(id);
+  if(!meta?.routeId||!Array.isArray(stops)||!stops.length)return new Set();
+  if(![0,1].includes(meta.directionId)){badRoutes.add(meta.routeId);continue;}
+  const direction=JSON.stringify([meta.routeId,meta.directionId]);
+  const start=stops[0]?.departureTime;
+  if(index.frequencyTripIds.has(id)||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(start||'')){badDirections.add(direction);continue;}
+  const identity=JSON.stringify([meta.routeId,meta.directionId,start]);
+  if(byIdentity.has(identity))byIdentity.set(identity,null);
+  else byIdentity.set(identity,{id,routeId:meta.routeId,direction});
+ }
+ for(const value of byIdentity.values())if(value&&!badRoutes.has(value.routeId)&&!badDirections.has(value.direction))certified.add(value.id);
+ return certified;
 }

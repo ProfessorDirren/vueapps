@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseRegionalStopTimes,parseRegionalStopNames,findRegionalDirectJourneys,parseRegionalServiceMetadata,filterRegionalActiveRailTrips,filterRegionalActiveTrips} from './commutevue-regional-static-gtfs.js';
+import {parseRegionalStopTimes,parseRegionalStopNames,findRegionalDirectJourneys,parseRegionalServiceMetadata,filterRegionalActiveRailTrips,filterRegionalActiveTrips,resolveRegionalCancellationIdentity,buildCompleteRegionalCancellationIndex} from './commutevue-regional-static-gtfs.js';
 test('builds stop sequence sorted by GTFS stop_sequence',()=>{
  const map=parseRegionalStopTimes('trip_id,stop_id,stop_sequence\nt1,StockholmCity,3\nt1,Jordbro,1\nt1,Handen,2\n');
  assert.deepEqual(map.get('t1'),['Jordbro','Handen','StockholmCity']);
@@ -121,4 +121,56 @@ test('resolves verified final-stop names by exact GTFS stop ID without guessing 
  const names=parseRegionalStopNames(rows,{matchTerms:[],matchStopIds:['B1','K1']});
  assert.deepEqual(names.map(s=>[s.stopId,s.stopName]),[['B1','Bålsta'],['K1','Kungsängen']]);
  assert.deepEqual(parseRegionalStopNames(rows,{matchTerms:[],matchStopIds:['not-present']}),[]);
+});
+
+test('alternate cancellation identity requires complete unique non-frequency service-day evidence',()=>{
+ const descriptor={routeId:'fixture-route',directionId:0,startDate:'20261219',startTime:'25:15:00'};
+ const active={serviceDate:descriptor.startDate,trips:new Map(),tripMetadata:new Map()};
+ const add=(id,directionId=0,departureTime='25:15:00',routeId='fixture-route')=>{
+  active.trips.set(id,[{departureTime}]);
+  active.tripMetadata.set(id,{routeId,directionId});
+ };
+ const options={complete:true,frequencyTripIds:new Set()};
+ add('fixture-trip');add('reverse',1);add('other-time',0,'25:16:00');add('other-route',0,'25:15:00','other');
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,options),'fixture-trip');
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active),null);
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,{complete:true}),null);
+ assert.equal(resolveRegionalCancellationIdentity({...descriptor,startDate:'20261220'},active,options),null);
+ assert.equal(resolveRegionalCancellationIdentity({...descriptor,directionId:null},active,options),null);
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,{...options,frequencyTripIds:new Set(['fixture-trip'])}),null);
+ add('duplicate');
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,options),null);
+ active.trips.delete('duplicate');active.tripMetadata.delete('duplicate');
+ add('unknown-direction',null);
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,options),null);
+});
+
+test('frequency metadata distinguishes unknown, absent and populated archive tables',()=>{
+ const input={tripsCsv:'trip_id,route_id,service_id,direction_id\nt1,r1,s1,0\nt2,r1,s1,1\n',routesCsv:'route_id,route_type\nr1,2\n'};
+ assert.equal(parseRegionalServiceMetadata(input).frequencyTripIds,null);
+ assert.deepEqual([...parseRegionalServiceMetadata({...input,frequenciesCsv:''}).frequencyTripIds],[]);
+ assert.deepEqual([...parseRegionalServiceMetadata({...input,frequenciesCsv:'trip_id,start_time,end_time,headway_secs,exact_times\nt1,08:00:00,09:00:00,600,0\nt2,08:00:00,09:00:00,600,1\n'}).frequencyTripIds],['t1','t2']);
+ assert.throws(()=>parseRegionalServiceMetadata({...input,frequenciesCsv:'trip_id\nunknown\n'}),/Unknown GTFS frequency trip/);
+ assert.equal(parseRegionalServiceMetadata(input).tripById.get('t1').directionId,0);
+ assert.equal(parseRegionalServiceMetadata(input).tripById.get('t2').directionId,1);
+});
+
+test('complete cancellation index rejects selected or inconsistent archive tables',()=>{
+ const serviceDate='20261219';
+ const metadata=parseRegionalServiceMetadata({
+  tripsCsv:'trip_id,route_id,service_id,direction_id\nt1,r1,s1,0\nt2,r1,s2,0\nt3,r2,s1,1\n',
+  routesCsv:'route_id,route_type\nr1,2\nr2,3\n',
+  calendarDatesCsv:'service_id,date,exception_type\ns1,20261219,1\ns2,20261219,2\n',
+  frequenciesCsv:''
+ });
+ const trips=new Map(['t1','t2','t3'].map(id=>[id,[{departureTime:'25:15:00'}]]));
+ const index=buildCompleteRegionalCancellationIndex(trips,metadata,serviceDate);
+ assert.equal(index.complete,true);
+ assert.deepEqual([...index.active.trips.keys()],['t1','t3']);
+ assert.equal(resolveRegionalCancellationIdentity({routeId:'r1',directionId:0,startDate:serviceDate,startTime:'25:15:00'},index.active,index),'t1');
+ assert.equal(buildCompleteRegionalCancellationIndex(new Map([['t1',trips.get('t1')]]),metadata,serviceDate),null);
+ assert.equal(buildCompleteRegionalCancellationIndex(new Map([...trips,['t3',[]]]),metadata,serviceDate),null);
+ assert.equal(buildCompleteRegionalCancellationIndex(trips,{...metadata,frequencyTripIds:null},serviceDate),null);
+ assert.equal(buildCompleteRegionalCancellationIndex(trips,{...metadata,routeTypes:new Map([['r1',2]])},serviceDate),null);
+ assert.equal(buildCompleteRegionalCancellationIndex(trips,{...metadata,serviceExceptions:new Map()},serviceDate),null);
 });

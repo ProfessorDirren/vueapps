@@ -25,16 +25,39 @@ function stopEventInstant(event, scheduledTime, serviceDate){
  const seconds=Number(clock[1])*3600+Number(clock[2])*60+Number(clock[3]);
  return noon+(seconds+event.delaySeconds-43200)*1000;
 }
-export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map(),originStopIds,destinationStopIds,serviceDate,now=Date.now(),maxAgeMs=120000,diagnose}={}){
+/** Only a certificate from the complete same-archive service-day snapshot
+ * permits an alternate descriptor to enter the normal trip-ID proof path.
+ * A verified cancellation supersedes conflicting predicted stop events.
+ */
+function includeCertifiedCancellations(evidence,tripStops,tripMetadata,cancellationTripIds,serviceDate){
+ if(!(cancellationTripIds instanceof Set)||!(tripMetadata instanceof Map)||!Array.isArray(evidence.unresolvedCancellations)||!serviceDate)return evidence.trips;
+ const byIdentity=new Map();
+ for(const id of cancellationTripIds){
+  const meta=tripMetadata.get(id),start=tripStops.get(id)?.[0]?.departureTime;
+  if(!meta?.routeId||![0,1].includes(meta.directionId)||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(start||''))continue;
+  const key=JSON.stringify([meta.routeId,meta.directionId,start]);
+  byIdentity.set(key,byIdentity.has(key)?null:id);
+ }
+ const cancelled=new Set();
+ for(const descriptor of evidence.unresolvedCancellations){
+  if(descriptor?.cancelled!==true||descriptor.startDate!==serviceDate||typeof descriptor.routeId!=='string'||![0,1].includes(descriptor.directionId)||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(descriptor.startTime||''))continue;
+  const id=byIdentity.get(JSON.stringify([descriptor.routeId,descriptor.directionId,descriptor.startTime]));
+  if(typeof id==='string')cancelled.add(id);
+ }
+ if(!cancelled.size)return evidence.trips;
+ return [...evidence.trips.filter(t=>!cancelled.has(t?.tripId)),...[...cancelled].map(tripId=>({tripId,startDate:serviceDate,cancelled:true,stops:[]}))];
+}
+export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map(),cancellationTripIds,originStopIds,destinationStopIds,serviceDate,now=Date.now(),maxAgeMs=120000,diagnose}={}){
  if(!evidence||evidence.status!=='trip_evidence_unverified'||!Array.isArray(evidence.trips)||!(tripStops instanceof Map)||!(originStopIds instanceof Set)||!(destinationStopIds instanceof Set)||!Number.isFinite(now)||!Number.isFinite(maxAgeMs)||maxAgeMs<=0)return {status:'unavailable',reason:'missing_static_mapping',departures:[]};
  // Reject stale, future-dated or missing feed timestamps before evaluating trips.
  const feedAge=now-evidence.feedTimestampMs;
  if(!Number.isSafeInteger(evidence.feedTimestampMs)||evidence.feedTimestampMs<=0||!Number.isFinite(feedAge)||feedAge<0||feedAge>maxAgeMs)return {status:'unavailable',reason:'stale_or_missing_feed',departures:[]};
+ const trips=includeCertifiedCancellations(evidence,tripStops,tripMetadata,cancellationTripIds,serviceDate);
  const departures=[];
- const stages={feedTrips:evidence.trips.length,staticTrips:tripStops.size,matchedTrips:0,matchedRoutes:0,originUpdates:0,departureTimes:0,departureDelays:0,predictionsInWindow:0};
+ const stages={feedTrips:trips.length,staticTrips:tripStops.size,matchedTrips:0,matchedRoutes:0,originUpdates:0,departureTimes:0,departureDelays:0,predictionsInWindow:0};
  const counts=new Map();
- for(const trip of evidence.trips)if(typeof trip?.tripId==='string')counts.set(trip.tripId,(counts.get(trip.tripId)||0)+1);
- for(const trip of evidence.trips){
+ for(const trip of trips)if(typeof trip?.tripId==='string')counts.set(trip.tripId,(counts.get(trip.tripId)||0)+1);
+ for(const trip of trips){
   if(counts.get(trip?.tripId)!==1)continue;
   if(serviceDate&&trip.startDate&&trip.startDate!==serviceDate)continue;
   const stops=tripStops.get(trip.tripId);
