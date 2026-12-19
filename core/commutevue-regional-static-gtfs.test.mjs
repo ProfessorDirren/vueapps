@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseRegionalStopTimes,parseRegionalStopNames,findRegionalDirectJourneys,parseRegionalServiceMetadata,filterRegionalActiveRailTrips,filterRegionalActiveTrips} from './commutevue-regional-static-gtfs.js';
+import {parseRegionalStopTimes,parseRegionalStopNames,findRegionalDirectJourneys,parseRegionalServiceMetadata,filterRegionalActiveRailTrips,filterRegionalActiveTrips,resolveRegionalCancellationIdentity} from './commutevue-regional-static-gtfs.js';
 test('builds stop sequence sorted by GTFS stop_sequence',()=>{
  const map=parseRegionalStopTimes('trip_id,stop_id,stop_sequence\nt1,StockholmCity,3\nt1,Jordbro,1\nt1,Handen,2\n');
  assert.deepEqual(map.get('t1'),['Jordbro','Handen','StockholmCity']);
@@ -121,4 +121,26 @@ test('resolves verified final-stop names by exact GTFS stop ID without guessing 
  const names=parseRegionalStopNames(rows,{matchTerms:[],matchStopIds:['B1','K1']});
  assert.deepEqual(names.map(s=>[s.stopId,s.stopName]),[['B1','Bålsta'],['K1','Kungsängen']]);
  assert.deepEqual(parseRegionalStopNames(rows,{matchTerms:[],matchStopIds:['not-present']}),[]);
+});
+
+test('alternate cancellation identity requires complete unique non-frequency service-day evidence',()=>{
+ const descriptor={routeId:'fixture-route',directionId:0,startDate:'20261219',startTime:'25:15:00'};
+ const active={serviceDate:descriptor.startDate,trips:new Map(),tripMetadata:new Map()};
+ const add=(id,directionId=0,departureTime='25:15:00',routeId='fixture-route')=>{
+  active.trips.set(id,[{departureTime}]);
+  active.tripMetadata.set(id,{routeId,directionId});
+ };
+ const options={complete:true,frequencyTripIds:new Set()};
+ add('fixture-trip');add('reverse',1);add('other-time',0,'25:16:00');add('other-route',0,'25:15:00','other');
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,options),'fixture-trip');
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active),null);
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,{complete:true}),null);
+ assert.equal(resolveRegionalCancellationIdentity({...descriptor,startDate:'20261220'},active,options),null);
+ assert.equal(resolveRegionalCancellationIdentity({...descriptor,directionId:null},active,options),null);
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,{...options,frequencyTripIds:new Set(['fixture-trip'])}),null);
+ add('duplicate');
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,options),null);
+ active.trips.delete('duplicate');active.tripMetadata.delete('duplicate');
+ add('unknown-direction',null);
+ assert.equal(resolveRegionalCancellationIdentity(descriptor,active,options),null);
 });
