@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatRegionalDepartures,formatVerifiedDepartures,verifiedDepartureStatus} from './commutvue-format.js';
+import {formatRegionalDepartures,formatVerifiedDepartures,verifiedDepartureStatus,selectCommuteDepartures} from './commutvue-format.js';
 const departures=[{line:'40',destination:'Central Station',scheduled:'2026-11-11T15:05:00Z',expected:'2026-11-11T15:09:00Z',delayMinutes:4},{line:'41',destination:'Airport',scheduled:'2026-11-11T15:20:00Z',expected:'2026-11-11T15:20:00Z',delayMinutes:0}];
 test('verified departures show local clock times, lines and destinations, one per line',()=>{
  const output=formatVerifiedDepartures(departures,'sv');
@@ -50,4 +50,16 @@ test('regional cancelled train displays timetable only, even with conflicting pr
  assert.match(sv,/Inställd\n43 → Bålsta\nTidtabell 01:05/);
  assert.doesNotMatch(sv,/Uppdaterad avgång|Beräknad ankomst|Försening|01:29|01:50/);
  assert.match(formatRegionalDepartures([{...cancelled,predictedDeparture:null,predictedArrival:null}],'en'),/Cancelled/);
+});
+
+test('mixed regional and timetable selection sorts cancellations by scheduled time before applying count',()=>{
+ const cancelled={tripId:'cancelled',cancelled:true,scheduled:'2026-12-19T15:15:00Z',scheduledDeparture:'16:15:00',predictedDeparture:null,predictedArrival:null,delayMinutes:null,line:'43',destination:'Test destination'};
+ const active={tripId:'active',predictedDeparture:'2026-12-19T15:27:00Z',scheduledDeparture:'16:25:00',predictedArrival:'2026-12-19T15:48:00Z',delayMinutes:2,line:'44',destination:'Test destination'};
+ const timetable={tripId:'timetable',scheduled:'2026-12-19T15:10:00Z'};
+ const selected=selectCommuteDepartures([active,cancelled],[timetable],2);
+ assert.deepEqual(selected.map(row=>row.departure.tripId),['timetable','cancelled']);
+ assert.equal(selected[1].regional,true);
+ assert.match(formatRegionalDepartures([selected[1].departure],'sv'),/Inställd/);
+ assert.equal(selectCommuteDepartures([active,{...cancelled,predictedDeparture:'2026-12-19T15:50:00Z'}],[],1)[0].departure.tripId,'cancelled');
+ assert.equal(selectCommuteDepartures([active,{...cancelled,scheduled:null}],[],2).length,1);
 });
