@@ -94,7 +94,7 @@ export function findRegionalDirectJourneys(trips, stops, {originName='Jordbro', 
 
 
 /** Parse bounded trip, route and service-calendar tables from the same regional feed. */
-export function parseRegionalServiceMetadata({tripsCsv,routesCsv,calendarCsv='',calendarDatesCsv=''}) {
+export function parseRegionalServiceMetadata({tripsCsv,routesCsv,calendarCsv='',calendarDatesCsv='',frequenciesCsv=null}) {
  const read=(csv,required,maxRows=300000,optional=[])=>{
   if(typeof csv!=='string'||csv.length>32*1024*1024)throw new Error('Invalid regional GTFS metadata file');
   const normalized=csv.charCodeAt(0)===0xFEFF?csv.slice(1):csv;
@@ -112,7 +112,14 @@ export function parseRegionalServiceMetadata({tripsCsv,routesCsv,calendarCsv='',
  const routeTypes=new Map(),routeDetails=new Map();for(const row of routes){if(!row.route_id||routeTypes.has(row.route_id)||!/^[0-9]+$/.test(row.route_type))throw new Error('Invalid or duplicate GTFS route metadata');routeTypes.set(row.route_id,Number(row.route_type));routeDetails.set(row.route_id,{routeShortName:row.route_short_name||null,routeLongName:row.route_long_name||null});}
  const serviceCalendars=new Map();for(const row of calendars){if(!/^[0-9]{8}$/.test(row.start_date)||!/^[0-9]{8}$/.test(row.end_date)||serviceCalendars.has(row.service_id))throw new Error('Invalid GTFS service calendar');serviceCalendars.set(row.service_id,row);}
  const serviceExceptions=new Map();for(const row of exceptions){if(!/^[0-9]{8}$/.test(row.date)||!['1','2'].includes(row.exception_type))throw new Error('Invalid GTFS service exception');if(!serviceExceptions.has(row.service_id))serviceExceptions.set(row.service_id,new Map());serviceExceptions.get(row.service_id).set(row.date,Number(row.exception_type));}
- return {tripById,routeTypes,routeDetails,serviceCalendars,serviceExceptions};
+ const frequencyTripIds=frequenciesCsv===null?null:new Set();
+ if(frequencyTripIds&&frequenciesCsv){
+  for(const row of read(frequenciesCsv,['trip_id'],300000)){
+   if(!tripById.has(row.trip_id))throw new Error('Unknown GTFS frequency trip');
+   frequencyTripIds.add(row.trip_id);
+  }
+ }
+ return {tripById,routeTypes,routeDetails,serviceCalendars,serviceExceptions,frequencyTripIds};
 }
 
 /** Filter any GTFS route_type, including extended GTFS types, by service calendar.
