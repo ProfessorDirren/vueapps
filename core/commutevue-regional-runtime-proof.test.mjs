@@ -48,3 +48,99 @@ test('regional journey proof accepts authenticated file and rejects tampered fil
   assert.deepEqual(bad.departures,[]);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+import {buildSignedRegionalCorridorSnapshot} from '../scripts/commutevue-build-regional-snapshot.mjs';
+import {extractGTFSRealtimeTripEvidence} from './commutevue-gtfsrt-trip-evidence.js';
+import {prepareRegionalPublication} from './commutevue-regional-publication-gate.js';
+import {verifySignedRegionalSnapshot} from './commutevue-regional-snapshot-auth.js';
+
+// Entirely synthetic archive and feed fixtures: no live service is implied.
+function fixtureZip(files){
+ const locals=[],centrals=[];let offset=0;
+ for(const [name,text] of Object.entries(files)){
+  const filename=Buffer.from(name),data=Buffer.from(text);
+  const local=Buffer.alloc(30);local.writeUInt32LE(0x04034b50);local.writeUInt32LE(data.length,18);local.writeUInt32LE(data.length,22);local.writeUInt16LE(filename.length,26);
+  const central=Buffer.alloc(46);central.writeUInt32LE(0x02014b50);central.writeUInt32LE(data.length,20);central.writeUInt32LE(data.length,24);central.writeUInt16LE(filename.length,28);central.writeUInt32LE(offset,42);
+  locals.push(local,filename,data);centrals.push(central,filename);offset+=local.length+filename.length+data.length;
+ }
+ const directory=Buffer.concat(centrals),end=Buffer.alloc(22),count=Object.keys(files).length;
+ end.writeUInt32LE(0x06054b50);end.writeUInt16LE(count,8);end.writeUInt16LE(count,10);end.writeUInt32LE(directory.length,12);end.writeUInt32LE(offset,16);
+ return Buffer.concat([...locals,directory,end]);
+}
+const fixtureDay='20261219',fixtureNow=Date.parse('2026-12-19T15:00:00Z');
+function alternateFixture({duplicate=false,frequency=false}={}){
+ const files={
+  'stops.txt':'stop_id,stop_name,location_type,parent_station\nP,Start,0,\nJ,Jordbro,1,\nC,Stockholm City,1,\nX,Other stop,0,\n',
+  'routes.txt':'route_id,route_type,route_short_name,route_long_name\nr1,2,43,Test regional rail\nr2,2,44,Test regional express\n',
+  'trips.txt':'trip_id,route_id,service_id,direction_id,trip_headsign,trip_short_name\na,r1,s,0,Test destination,A\nb,r2,s,1,Test express,B\n'+(duplicate?'outside,r1,s,0,Other destination,C\n':''),
+  'calendar_dates.txt':'service_id,date,exception_type\ns,20261219,1\n',
+  'stop_times.txt':'trip_id,arrival_time,departure_time,stop_id,stop_sequence\na,15:55:00,15:55:00,P,1\na,16:15:00,16:15:00,J,2\na,16:35:00,16:35:00,C,3\nb,16:25:00,16:25:00,J,1\nb,16:45:00,16:45:00,C,2\n'+(duplicate?'outside,15:55:00,15:55:00,P,1\noutside,16:45:00,16:45:00,X,2\n':'')
+ };
+ if(frequency)files['frequencies.txt']='trip_id,start_time,end_time,headway_secs,exact_times\na,15:00:00,18:00:00,600,0\n';
+ return buildSignedRegionalCorridorSnapshot({archive:fixtureZip(files),serviceDate:fixtureDay,validatedAtMs:fixtureNow-1000,signingKey});
+}
+const vi=value=>{let n=BigInt(value);const out=[];while(n>=128n){out.push(Number(n&127n)|128);n>>=7n;}out.push(Number(n));return out;};
+const vf=(n,value)=>[n*8,...vi(value)];
+const lf=(n,p)=>[n*8+2,...vi(p.length),...p];
+const sf=(n,value)=>lf(n,[...Buffer.from(value)]);
+const fixtureStamp=fixtureNow-15000;
+function fixtureFeed({day=fixtureDay,conflicting=true}={}){
+ const alt=lf(1,[...sf(5,'r1'),...vf(6,0),...sf(2,'15:55:00'),...sf(3,day),...vf(4,3)]);
+ const live=(id,originSequence,departureDelay,arrivalDelay)=>[
+  ...lf(1,[...sf(1,id),...sf(3,fixtureDay)]),
+  ...lf(2,[...sf(4,'J'),...vf(1,originSequence),...lf(3,vf(1,departureDelay))]),
+  ...lf(2,[...sf(4,'C'),...vf(1,originSequence+1),...lf(2,vf(1,arrivalDelay))])
+ ];
+ const entity=(id,update)=>lf(2,[...sf(1,id),...lf(3,update)]);
+ return extractGTFSRealtimeTripEvidence(Uint8Array.from([
+  ...lf(1,[...sf(1,'2.0'),...vf(3,fixtureStamp/1000)]),
+  ...entity('cancel',alt),
+  ...(conflicting?entity('stale-a',live('a',2,60,60)):[]),
+  ...entity('live-b',live('b',1,120,180))
+ ]));
+}
+function fixturePublication(snapshot,evidence=fixtureFeed()){
+ const proof=matchProvisionedRegionalJourney({
+  encodedEnvelope:Buffer.from(snapshot.envelope).toString('base64'),signingKey,serviceDate:fixtureDay,
+  originStopIds:snapshot.originStopIds,destinationStopIds:snapshot.destinationStopIds,evidence,now:fixtureNow
+ });
+ return prepareRegionalPublication({proof,enabled:true,now:fixtureNow});
+}
+test('complete archive to signed corridor to GTFS-RT decoder, journey proof and publication',()=>{
+ const snapshot=alternateFixture();
+ const decoded=verifySignedRegionalSnapshot(snapshot.envelope,{key:signingKey,expectedServiceDate:fixtureDay,now:fixtureNow});
+ assert.deepEqual([...decoded.cancellationTripIds].sort(),['a','b']);
+ const result=fixturePublication(snapshot);
+ assert.equal(result.status,'ready');
+ assert.equal(result.updatedAt,new Date(fixtureStamp).toISOString());
+ assert.equal(result.departures.length,2);
+ const cancelled=result.departures.find(d=>d.tripId==='a'),active=result.departures.find(d=>d.tripId==='b');
+ assert.equal(cancelled.cancelled,true);
+ assert.equal(cancelled.scheduled,'2026-12-19T15:15:00.000Z');
+ assert.equal(cancelled.predictedDeparture,null);
+ assert.equal(cancelled.predictedArrival,null);
+ assert.equal(cancelled.delayMinutes,null);
+ assert.equal(active.predictedDeparture,'2026-12-19T15:27:00.000Z');
+ assert.equal(active.predictedArrival,'2026-12-19T15:48:00.000Z');
+ assert.equal(active.delayMinutes,2);
+ assert.equal(active.tripShortName,'B');
+});
+test('alternate cancellation is not certified when a duplicate is outside the corridor or a frequency trip exists',()=>{
+ for(const fixture of [{duplicate:true},{frequency:true}]){
+  const snapshot=alternateFixture(fixture);
+  const decoded=verifySignedRegionalSnapshot(snapshot.envelope,{key:signingKey,expectedServiceDate:fixtureDay,now:fixtureNow});
+  assert.equal(decoded.tripStops.has('outside'),false);
+  assert.equal(decoded.cancellationTripIds.has('a'),false);
+  const result=fixturePublication(snapshot,fixtureFeed({conflicting:false}));
+  assert.deepEqual(result.departures.map(d=>d.tripId),['b']);
+ }
+});
+test('alternate cancellation rejects other service days, stale feeds and legacy snapshots without certificates',()=>{
+ const snapshot=alternateFixture();
+ assert.deepEqual(fixturePublication(snapshot,fixtureFeed({day:'20261220',conflicting:false})).departures.map(d=>d.tripId),['b']);
+ assert.equal(fixturePublication(snapshot,{...fixtureFeed(),feedTimestampMs:fixtureNow-180000}).status,'unavailable');
+ const decoded=verifySignedRegionalSnapshot(snapshot.envelope,{key:signingKey,expectedServiceDate:fixtureDay,now:fixtureNow});
+ delete decoded.cancellationTripIds;
+ const legacy={...snapshot,envelope:signRegionalSnapshot(encodeRegionalSnapshot(decoded,{allowedTripIds:new Set(decoded.tripStops.keys())}),{key:signingKey})};
+ assert.deepEqual(fixturePublication(legacy,fixtureFeed({conflicting:false})).departures.map(d=>d.tripId),['b']);
+});

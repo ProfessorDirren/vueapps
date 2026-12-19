@@ -1,4 +1,4 @@
-import {filterRegionalActiveTrips} from './commutevue-regional-static-gtfs.js';
+import {filterRegionalActiveTrips,buildCompleteRegionalCancellationIndex,certifyRegionalCancellationTrips} from './commutevue-regional-static-gtfs.js';
 
 /** Build an in-memory, service-date-scoped mapping from one verified regional GTFS archive.
  * The caller must parse all inputs from the same archive and supply its validation time.
@@ -11,7 +11,10 @@ export function buildRegionalServiceSnapshot({tripStops,serviceMetadata,serviceD
  try{
   const active=filterRegionalActiveTrips(tripStops,serviceMetadata,serviceDate,{routeTypes});
   if(!active.trips.size)return {status:'unavailable',reason:'no_active_trips'};
-  return {status:'validated',validatedAtMs,serviceDate,tripStops:active.trips,tripMetadata:active.tripMetadata,activeTripCount:active.trips.size};
+  // Establish uniqueness before any corridor or route-type selection.
+  const completeIndex=buildCompleteRegionalCancellationIndex(tripStops,serviceMetadata,serviceDate);
+  const cancellationTripIds=certifyRegionalCancellationTrips(completeIndex);
+  return {status:'validated',validatedAtMs,serviceDate,tripStops:active.trips,tripMetadata:active.tripMetadata,activeTripCount:active.trips.size,...(cancellationTripIds.size?{cancellationTripIds}:{})};
  }catch{
   return {status:'unavailable',reason:'invalid_service_metadata'};
  }

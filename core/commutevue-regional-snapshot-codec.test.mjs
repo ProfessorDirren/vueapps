@@ -64,3 +64,17 @@ test('regional snapshot retains alternate identity for selected trips only',()=>
  const invalid={...input,tripMetadata:new Map([['trip-1',{routeId:'r1',directionId:2}]])};
  assert.equal(decodeRegionalSnapshot(encodeRegionalSnapshot(invalid,{allowedTripIds:new Set(['trip-1'])}),{now,expectedServiceDate:date}).tripMetadata.get('trip-1').directionId,null);
 });
+
+test('certificate list is limited to selected trips and malformed or duplicated identities fail closed',()=>{
+ const stops=[{stop:'J',departureTime:'17:24:00',sequence:1},{stop:'C',arrivalTime:'17:40:00',sequence:2}];
+ const input={...snapshot,tripStops:new Map([['trip-1',stops],['trip-2',stops]]),tripMetadata:new Map([['trip-1',{routeId:'r',directionId:0}],['trip-2',{routeId:'r',directionId:0}]]),cancellationTripIds:new Set(['trip-1'])};
+ const encoded=encodeRegionalSnapshot(input,{allowedTripIds:new Set(['trip-1','trip-2'])});
+ const decode=payload=>decodeRegionalSnapshot(JSON.stringify(payload),{now,expectedServiceDate:date});
+ const parsed=JSON.parse(encoded);
+ assert.deepEqual([...decode(parsed).cancellationTripIds],['trip-1']);
+ for(const ids of [['not-selected'],['trip-1','trip-1'],['trip-1','trip-2']]){
+  assert.equal(decode({...parsed,cancellationTripIds:ids}).status,'unavailable');
+ }
+ const onlySecond=encodeRegionalSnapshot(input,{allowedTripIds:new Set(['trip-2'])});
+ assert.equal(decodeRegionalSnapshot(onlySecond,{now,expectedServiceDate:date}).cancellationTripIds,undefined);
+});

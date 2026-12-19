@@ -8,7 +8,7 @@ const ID=/^[A-Za-z0-9_.:-]{1,96}$/;
 const GTFS_TIME=/^(?:[0-9]{2,3}):[0-5][0-9]:[0-5][0-9]$/;
 export function encodeRegionalSnapshot(snapshot,{allowedTripIds}={}){
  if(snapshot?.status!=='validated'||!(snapshot.tripStops instanceof Map)||!(allowedTripIds instanceof Set)||!allowedTripIds.size||allowedTripIds.size>MAX_TRIPS||!Number.isSafeInteger(snapshot.validatedAtMs)||!/^[0-9]{8}$/.test(snapshot.serviceDate||''))throw new Error('Invalid regional snapshot input');
- const trips=[],tripMetadata=[];
+ const trips=[],tripMetadata=[],cancellationTripIds=[];
  for(const id of allowedTripIds){
   if(!ID.test(id))throw new Error('Invalid regional trip ID');
   const sequence=snapshot.tripStops.get(id);
@@ -25,9 +25,13 @@ export function encodeRegionalSnapshot(snapshot,{allowedTripIds}={}){
   trips.push([id,stops]);
   const meta=snapshot.tripMetadata instanceof Map?snapshot.tripMetadata.get(id):null;
   if(meta){const clean=value=>{if(value===null||value===undefined||value==='')return null;if(typeof value!=='string'||value.length>120||/[\u0000-\u001f\u007f]/.test(value))throw new Error('Invalid regional route metadata');return value;};tripMetadata.push([id,{routeId:clean(meta.routeId),directionId:meta.directionId===0||meta.directionId===1?meta.directionId:null,routeShortName:clean(meta.routeShortName),routeLongName:clean(meta.routeLongName),tripHeadsign:clean(meta.tripHeadsign),tripShortName:clean(meta.tripShortName)}]);}
+  if(snapshot.cancellationTripIds instanceof Set&&snapshot.cancellationTripIds.has(id)){
+   if(!meta?.routeId||![0,1].includes(meta.directionId)||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(stops[0]?.departureTime||''))throw new Error('Invalid regional cancellation certificate');
+   cancellationTripIds.push(id);
+  }
  }
  if(!trips.length)throw new Error('No selected active regional trips');
- const encoded=JSON.stringify({version:2,serviceDate:snapshot.serviceDate,validatedAtMs:snapshot.validatedAtMs,trips,tripMetadata});
+ const encoded=JSON.stringify({version:2,serviceDate:snapshot.serviceDate,validatedAtMs:snapshot.validatedAtMs,trips,tripMetadata,...(cancellationTripIds.length?{cancellationTripIds}:{})});
  if(Buffer.byteLength(encoded,'utf8')>MAX_BYTES)throw new Error('Regional snapshot exceeds size limit');
  return encoded;
 }
@@ -48,6 +52,17 @@ export function decodeRegionalSnapshot(encoded,{now=Date.now(),expectedServiceDa
    tripStops.set(entry[0],stops);
   }
   if(value.tripMetadata!==undefined){if(value.version!==2||!Array.isArray(value.tripMetadata)||value.tripMetadata.length>MAX_TRIPS)throw new Error();for(const entry of value.tripMetadata){if(!Array.isArray(entry)||entry.length!==2||!tripStops.has(entry[0])||tripMetadata.has(entry[0])||!entry[1]||typeof entry[1]!=='object'||Array.isArray(entry[1]))throw new Error();const clean=value=>{if(value===null)return null;if(typeof value!=='string'||value.length>120||/[\u0000-\u001f\u007f]/.test(value))throw new Error();return value;};const m=entry[1];tripMetadata.set(entry[0],{routeId:clean(m.routeId??null),directionId:m.directionId===0||m.directionId===1?m.directionId:null,routeShortName:clean(m.routeShortName??null),routeLongName:clean(m.routeLongName??null),tripHeadsign:clean(m.tripHeadsign??null),tripShortName:clean(m.tripShortName??null)});}}
-  return {status:'validated',serviceDate:value.serviceDate,validatedAtMs:value.validatedAtMs,tripStops,tripMetadata};
+  const cancellationTripIds=new Set(),identities=new Set();
+  if(value.cancellationTripIds!==undefined){
+   if(value.version!==2||!Array.isArray(value.cancellationTripIds)||value.cancellationTripIds.length>MAX_TRIPS)throw new Error();
+   for(const id of value.cancellationTripIds){
+    const meta=tripMetadata.get(id),start=tripStops.get(id)?.[0]?.departureTime;
+    if(typeof id!=='string'||cancellationTripIds.has(id)||!meta?.routeId||![0,1].includes(meta.directionId)||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(start||''))throw new Error();
+    const identity=JSON.stringify([meta.routeId,meta.directionId,start]);
+    if(identities.has(identity))throw new Error();
+    identities.add(identity);cancellationTripIds.add(id);
+   }
+  }
+  return {status:'validated',serviceDate:value.serviceDate,validatedAtMs:value.validatedAtMs,tripStops,tripMetadata,...(cancellationTripIds.size?{cancellationTripIds}:{})};
  }catch{return {status:'unavailable',reason:'invalid_or_stale_snapshot'};}
 }

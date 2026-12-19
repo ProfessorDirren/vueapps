@@ -190,3 +190,27 @@ export function buildCompleteRegionalCancellationIndex(trips, metadata, serviceD
  if (active.missingMetadataTripCount || active.excludedRouteTypeTripCount || active.unknownRouteTypeTripCount) return null;
  return {active,complete:true,frequencyTripIds:metadata.frequencyTripIds};
 }
+
+/** Compute compact certificates in one pass over the complete active archive.
+ * Unknown directions invalidate their entire route; frequency-based or
+ * untimed trips invalidate their direction. A duplicate start time is never
+ * certified, even if the other trip will be omitted from the corridor.
+ */
+export function certifyRegionalCancellationTrips(index){
+ const certified=new Set();
+ if(index?.complete!==true||!(index.frequencyTripIds instanceof Set)||!(index.active?.trips instanceof Map)||!(index.active?.tripMetadata instanceof Map))return certified;
+ const badRoutes=new Set(),badDirections=new Set(),byIdentity=new Map();
+ for(const [id,stops] of index.active.trips){
+  const meta=index.active.tripMetadata.get(id);
+  if(!meta?.routeId||!Array.isArray(stops)||!stops.length)return new Set();
+  if(![0,1].includes(meta.directionId)){badRoutes.add(meta.routeId);continue;}
+  const direction=JSON.stringify([meta.routeId,meta.directionId]);
+  const start=stops[0]?.departureTime;
+  if(index.frequencyTripIds.has(id)||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(start||'')){badDirections.add(direction);continue;}
+  const identity=JSON.stringify([meta.routeId,meta.directionId,start]);
+  if(byIdentity.has(identity))byIdentity.set(identity,null);
+  else byIdentity.set(identity,{id,routeId:meta.routeId,direction});
+ }
+ for(const value of byIdentity.values())if(value&&!badRoutes.has(value.routeId)&&!badDirections.has(value.direction))certified.add(value.id);
+ return certified;
+}
