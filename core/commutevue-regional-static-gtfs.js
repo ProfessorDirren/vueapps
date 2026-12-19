@@ -144,3 +144,30 @@ export function filterRegionalActiveRailTrips(trips,metadata,serviceDate) {
  const result=filterRegionalActiveTrips(trips,metadata,serviceDate,{routeTypes:new Set([2])});
  return {...result,railTripCount:result.activeTripCount,nonRailTripCount:result.excludedRouteTypeTripCount};
 }
+
+/** Resolve only against a complete, unfiltered active service-day index.
+ * Caller must establish completeness and exclude frequency-based trips.
+ * A filtered snapshot must never be supplied as complete evidence.
+ */
+export function resolveRegionalCancellationIdentity(descriptor, active, {complete=false, frequencyTripIds=null}={}) {
+ if(complete!==true || !(frequencyTripIds instanceof Set) || !descriptor || !active ||
+    !(active.trips instanceof Map) || !(active.tripMetadata instanceof Map) ||
+    active.serviceDate!==descriptor.startDate || !descriptor.routeId ||
+    ![0,1].includes(descriptor.directionId) ||
+    !/^\d{2}:[0-5]\d:[0-5]\d$/.test(descriptor.startTime||'')) return null;
+ let match=null;
+ for(const [id,stops] of active.trips){
+  const meta=active.tripMetadata.get(id);
+  if(!meta || !Array.isArray(stops) || !stops.length) return null;
+  if(meta.routeId!==descriptor.routeId) continue;
+  if(meta.directionId!==0 && meta.directionId!==1) return null;
+  if(meta.directionId!==descriptor.directionId) continue;
+  if(frequencyTripIds.has(id)) return null;
+  const start=stops[0]?.departureTime;
+  if(!/^\d{2}:[0-5]\d:[0-5]\d$/.test(start||'')) return null;
+  if(start!==descriptor.startTime) continue;
+  if(match!==null) return null;
+  match=id;
+ }
+ return match;
+}
