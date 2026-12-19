@@ -48,6 +48,19 @@ test('signed regional snapshot retains route number and final destination labels
  };
  const encoded=encodeRegionalSnapshot(timed,{allowedTripIds:new Set(['trip-balta','trip-kungsangen'])});
  const decoded=decodeRegionalSnapshot(encoded,{now,expectedServiceDate:date});
- assert.deepEqual(decoded.tripMetadata.get('trip-balta'),{routeShortName:'43',routeLongName:null,tripHeadsign:'Bålsta',tripShortName:null});
- assert.deepEqual(decoded.tripMetadata.get('trip-kungsangen'),{routeShortName:'43',routeLongName:null,tripHeadsign:'Kungsängen',tripShortName:null});
+ assert.deepEqual(decoded.tripMetadata.get('trip-balta'),{routeId:null,directionId:null,routeShortName:'43',routeLongName:null,tripHeadsign:'Bålsta',tripShortName:null});
+ assert.deepEqual(decoded.tripMetadata.get('trip-kungsangen'),{routeId:null,directionId:null,routeShortName:'43',routeLongName:null,tripHeadsign:'Kungsängen',tripShortName:null});
+});
+
+test('regional snapshot retains alternate identity for selected trips only',()=>{
+ const input={...snapshot,tripMetadata:new Map([['trip-1',{routeId:'r1',directionId:0}],['trip-2',{routeId:'r2',directionId:1}]])};
+ for(const id of ['trip-1','trip-2']){
+  const decoded=decodeRegionalSnapshot(encodeRegionalSnapshot(input,{allowedTripIds:new Set([id])}),{now,expectedServiceDate:date});
+  assert.equal(decoded.status,'validated');
+  assert.equal(decoded.tripMetadata.size,1);
+  assert.equal(decoded.tripMetadata.get(id).routeId,input.tripMetadata.get(id).routeId);
+  assert.equal(decoded.tripMetadata.get(id).directionId,input.tripMetadata.get(id).directionId);
+ }
+ const invalid={...input,tripMetadata:new Map([['trip-1',{routeId:'r1',directionId:2}]])};
+ assert.equal(decodeRegionalSnapshot(encodeRegionalSnapshot(invalid,{allowedTripIds:new Set(['trip-1'])}),{now,expectedServiceDate:date}).tripMetadata.get('trip-1').directionId,null);
 });
