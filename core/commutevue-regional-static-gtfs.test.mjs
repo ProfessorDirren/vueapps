@@ -144,3 +144,13 @@ test('alternate cancellation identity requires complete unique non-frequency ser
  add('unknown-direction',null);
  assert.equal(resolveRegionalCancellationIdentity(descriptor,active,options),null);
 });
+
+test('frequency metadata distinguishes unknown, absent and populated archive tables',()=>{
+ const input={tripsCsv:'trip_id,route_id,service_id,direction_id\nt1,r1,s1,0\nt2,r1,s1,1\n',routesCsv:'route_id,route_type\nr1,2\n'};
+ assert.equal(parseRegionalServiceMetadata(input).frequencyTripIds,null);
+ assert.deepEqual([...parseRegionalServiceMetadata({...input,frequenciesCsv:''}).frequencyTripIds],[]);
+ assert.deepEqual([...parseRegionalServiceMetadata({...input,frequenciesCsv:'trip_id,start_time,end_time,headway_secs,exact_times\nt1,08:00:00,09:00:00,600,0\nt2,08:00:00,09:00:00,600,1\n'}).frequencyTripIds],['t1','t2']);
+ assert.throws(()=>parseRegionalServiceMetadata({...input,frequenciesCsv:'trip_id\nunknown\n'}),/Unknown GTFS frequency trip/);
+ assert.equal(parseRegionalServiceMetadata(input).tripById.get('t1').directionId,0);
+ assert.equal(parseRegionalServiceMetadata(input).tripById.get('t2').directionId,1);
+});
