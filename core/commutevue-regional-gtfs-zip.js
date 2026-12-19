@@ -92,7 +92,7 @@ export function parseRegionalGTFSServiceMetadataZip(input) {
  if(end<0)throw new Error('Missing ZIP directory');
  const count=buffer.readUInt16LE(end+10),directoryOffset=buffer.readUInt32LE(end+16),directorySize=buffer.readUInt32LE(end+12);
  if(!count||count>200||directoryOffset+directorySize>end)throw new Error('Invalid ZIP directory');
- const wanted=new Set(['trips.txt','routes.txt','calendar.txt','calendar_dates.txt']),files=new Map();let pos=directoryOffset,total=0;
+ const wanted=new Set(['trips.txt','routes.txt','calendar.txt','calendar_dates.txt','frequencies.txt']),files=new Map();let pos=directoryOffset,total=0;
  for(let n=0;n<count;n++){
   if(pos+46>end||buffer.readUInt32LE(pos)!==0x02014b50)throw new Error('Invalid ZIP entry');
   const flags=buffer.readUInt16LE(pos+8),method=buffer.readUInt16LE(pos+10),compressed=buffer.readUInt32LE(pos+20),uncompressed=buffer.readUInt32LE(pos+24),nameLen=buffer.readUInt16LE(pos+28),extraLen=buffer.readUInt16LE(pos+30),commentLen=buffer.readUInt16LE(pos+32),offset=buffer.readUInt32LE(pos+42);
@@ -105,5 +105,5 @@ export function parseRegionalGTFSServiceMetadataZip(input) {
   if(decoded.length!==uncompressed)throw new Error('GTFS metadata size mismatch');files.set(name,decoded.toString('utf8'));
  }
  if(!files.has('trips.txt')||!files.has('routes.txt'))throw new Error('Regional GTFS trips.txt or routes.txt missing');
- return {tripsCsv:files.get('trips.txt'),routesCsv:files.get('routes.txt'),calendarCsv:files.get('calendar.txt')||'',calendarDatesCsv:files.get('calendar_dates.txt')||''};
+ return {tripsCsv:files.get('trips.txt'),routesCsv:files.get('routes.txt'),calendarCsv:files.get('calendar.txt')||'',calendarDatesCsv:files.get('calendar_dates.txt')||'',frequenciesCsv:files.get('frequencies.txt')??''};
 }
