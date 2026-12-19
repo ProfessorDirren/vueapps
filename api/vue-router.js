@@ -5,6 +5,7 @@ import {nationalJourneyDurationMinutes} from '../core/commutevue-national-durati
 import {detectVueInputLanguage} from '../core/vuecore-language.js';
 import {interpretVueInput,vueCorrectionNotice,suggestVueIntent} from '../core/vuecore-interpretation.js';
 import {createTrafiklabSwedenLive,TrafiklabRequestError} from '../core/commutvue-sweden-live.js';
+import {joinNationalTrainEvidence} from '../core/commutevue-strict-train-evidence-join.js';
 import {createTrafikverketJourneyProbe} from '../core/commutevue-trafikverket-adapter.js';
 import {createSLRegionalRealtimeSource} from '../core/commutevue-sl-regional-realtime.js';
 import {extractGTFSRealtimeTripEvidence} from '../core/commutevue-gtfsrt-trip-evidence.js';
@@ -179,7 +180,7 @@ export async function POST(request){
     let result={status:'unavailable',reason:key?'unexpected_error':'missing_configuration'};
     if(key){
      try{
-      result=await createTrafikverketJourneyProbe({apiKey:key})({from:directTrain.from,to:directTrain.to,arrivalTime:directTrain.arrival});
+      result=await createTrafikverketJourneyProbe({apiKey:key})({from:directTrain.from,to:directTrain.to,arrivalTime:directTrain.arrival,plannedLeg:directTrain});
      }catch{}
     }
     const count=value=>Number.isInteger(value)&&value>=0?Math.min(value,60):0;
@@ -189,6 +190,8 @@ export async function POST(request){
     const matches=(result.departures||[]).filter(train=>
      minute(train.advertisedTime)===departure&&minute(train.destinationArrival)===arrival);
     const uniqueMatch=matches.length===1?matches[0]:null;
+    // Exact station lookups in the probe supply the independently verified provider mapping.
+    const joined=joinNationalTrainEvidence(directTrain,result,{originSignature:result.originSignature,destinationSignature:result.destinationSignature,stationMap:{[directTrain.from]:result.originSignature,[directTrain.to]:result.destinationSignature},now:Date.now(),maxProviderAgeMs:120000});
     console.info('commutevue_national_trafikverket_shadow',JSON.stringify({
      status:result.status==='matched'?'matched':'unavailable',
      reason:/^[a-z_]{1,60}$/.test(result.reason||'')?result.reason:'unknown',
@@ -196,6 +199,9 @@ export async function POST(request){
      timetableMatches:count(matches.length),
      timetableMatchHasDepartureForecast:uniqueMatch?.hasEstimatedTime===true,
      timetableMatchHasArrivalForecast:!!uniqueMatch?.estimatedDestinationArrival,
+     timetableMatchCancelled:uniqueMatch?.cancelled===true,
+     publicationGradeEvidence:joined?.verified===true,
+     publicationGradeCancellation:joined?.cancelled===true,
      originEstimated:count(result.coverage?.originEstimatedCount),
      destinationEstimated:count(result.coverage?.destinationEstimatedCount),
      originCancelled:count(result.coverage?.originCancelledCount)

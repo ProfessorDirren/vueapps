@@ -94,3 +94,67 @@ test('COMMUTEVUE counts only nonempty provider deviation messages',async()=>{
  assert.equal(response.coverage.originDeviationCount,1);
  assert.equal(response.departures[0].evidence.status,'estimated');
 });
+
+import {joinNationalTrainEvidence} from './commutevue-strict-train-evidence-join.js';
+
+const nationalNow=Date.parse('2026-11-21T09:55:00+01:00');
+const plannedLeg={from:'Jordbro',to:'Stockholm City',mode:'JST',serviceId:'43',departure:'2026-11-21T10:00:00',arrival:'2026-11-21T10:25:00'};
+const nationalOrigin={...origin,ModifiedTime:'2026-11-21T09:54:30+01:00'};
+const nationalDestination={...destination,EstimatedTimeAtLocation:'2026-11-21T10:32:00+01:00',ModifiedTime:'2026-11-21T09:54:00+01:00'};
+async function fixtureNational({origins=[nationalOrigin],destinations=[nationalDestination],leg=plannedLeg}={}){
+ const fetcher=async(_url,options)=>{
+  const body=options.body;
+  if(body.includes('TrainStation'))return result('TrainStation',[body.includes('Jordbro')?{AdvertisedLocationName:'Jordbro',LocationSignature:'J'}:{AdvertisedLocationName:'Stockholm City',LocationSignature:'Sci'}]);
+  return result('TrainAnnouncement',body.includes('value="Avgang"')?origins:destinations);
+ };
+ return createTrafikverketJourneyProbe({apiKey:'fixture',fetcher,now:()=>nationalNow})({from:plannedLeg.from,to:plannedLeg.to,arrivalTime:plannedLeg.arrival,plannedLeg:leg});
+}
+const joinFixture=probe=>joinNationalTrainEvidence(plannedLeg,probe,{originSignature:'J',destinationSignature:'Sci',stationMap:{Jordbro:'J','Stockholm City':'Sci'},now:nationalNow,maxProviderAgeMs:120000});
+test('national planned rail proof requires exact train and both times, keeps two independent forecasts and older provider modification',async()=>{
+ const proof=await fixtureNational();
+ assert.equal(proof.status,'matched');
+ assert.equal(proof.departures[0].estimatedTime,'2026-11-21T09:03:00.000Z');
+ assert.equal(proof.departures[0].estimatedDestinationArrival,'2026-11-21T09:32:00.000Z');
+ assert.equal(proof.departures[0].providerUpdatedAt,'2026-11-21T08:54:00.000Z');
+ assert.equal(proof.departures[0].evidence.delayMinutes,3);
+ const joined=joinFixture(proof);
+ assert.equal(joined.verified,true);
+ assert.equal(joined.updatedAt,'2026-11-21T08:54:00.000Z');
+ assert.equal(joined.estimatedArrival,'2026-11-21T09:32:00.000Z');
+ for(const overrides of [
+  {leg:{...plannedLeg,serviceId:'44'}},
+  {leg:{...plannedLeg,serviceId:null}},
+  {leg:{...plannedLeg,arrival:'2026-11-21T10:26:00'}},
+  {leg:{...plannedLeg,mode:'BLT'}},
+  {destinations:[{...nationalDestination,AdvertisedTrainIdent:'44'}]}
+ ])assert.equal((await fixtureNational(overrides)).status,'unavailable');
+});
+test('national cancellation at either independently matched endpoint suppresses all forecasts',async()=>{
+ for(const overrides of [
+  {origins:[{...nationalOrigin,Canceled:true}]},
+  {destinations:[{...nationalDestination,Canceled:true}]}
+ ]){
+  const proof=await fixtureNational(overrides);
+  assert.equal(proof.departures[0].cancelled,true);
+  assert.equal(proof.departures[0].estimatedTime,null);
+  assert.equal(proof.departures[0].estimatedDestinationArrival,null);
+  assert.equal(proof.departures[0].evidence.status,'cancelled');
+  assert.equal(proof.departures[0].evidence.delayMinutes,null);
+  assert.equal(joinFixture(proof).cancelled,true);
+ }
+ assert.equal((await fixtureNational({origins:[nationalOrigin,{...nationalOrigin,Canceled:true}]})).status,'unavailable');
+ assert.equal((await fixtureNational({destinations:[nationalDestination,{...nationalDestination,Canceled:true}]})).status,'unavailable');
+ assert.equal((await fixtureNational({origins:[{...nationalOrigin,Canceled:true,TimeAtLocation:nationalOrigin.AdvertisedTimeAtLocation}]})).status,'unavailable');
+});
+test('national publication grade rejects missing, stale and future provider modifications or missing forecasts',async()=>{
+ for(const overrides of [
+  {origins:[{...nationalOrigin,ModifiedTime:undefined}]},
+  {origins:[{...nationalOrigin,ModifiedTime:'2026-11-21T09:50:00+01:00'}]},
+  {destinations:[{...nationalDestination,ModifiedTime:'2026-11-21T09:56:00+01:00'}]},
+  {origins:[{...nationalOrigin,EstimatedTimeAtLocation:undefined}]},
+  {destinations:[{...nationalDestination,EstimatedTimeAtLocation:'2026-11-21T09:59:00+01:00'}]},
+  {destinations:[{...nationalDestination,EstimatedTimeAtLocation:undefined}]}
+ ])assert.equal(joinFixture(await fixtureNational(overrides)),null);
+ const fresh=await fixtureNational();
+ assert.equal(joinFixture({...fresh,departures:[{...fresh.departures[0],providerUpdatedAt:new Date(nationalNow).toISOString()}]}),null);
+});
