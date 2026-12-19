@@ -178,3 +178,15 @@ export function resolveRegionalCancellationIdentity(descriptor, active, {complet
  }
  return match;
 }
+
+/** Establish completeness from the original archive tables, not a selected snapshot. */
+export function buildCompleteRegionalCancellationIndex(trips, metadata, serviceDate) {
+ if (!(trips instanceof Map) || !(metadata?.tripById instanceof Map) || !(metadata.frequencyTripIds instanceof Set) || trips.size !== metadata.tripById.size) return null;
+ for (const [id, trip] of metadata.tripById) {
+  const stops=trips.get(id);
+  if (!Array.isArray(stops) || !stops.length || !metadata.routeTypes.has(trip.routeId) || (!metadata.serviceCalendars.has(trip.serviceId) && !metadata.serviceExceptions.has(trip.serviceId))) return null;
+ }
+ const active=filterRegionalActiveTrips(trips,metadata,serviceDate);
+ if (active.missingMetadataTripCount || active.excludedRouteTypeTripCount || active.unknownRouteTypeTripCount) return null;
+ return {active,complete:true,frequencyTripIds:metadata.frequencyTripIds};
+}
