@@ -25,7 +25,10 @@ export function formatVerifiedDepartures(departures,language='en'){
   if(!Number.isFinite(millis))throw new TypeError('Verified departure timestamp required');
   const time=new Intl.DateTimeFormat(locale,{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(millis);
   const status=verifiedDepartureStatus(d,language);
-  return [status,time,d.line,d.destination].filter(Boolean).join(' · ');
+  const arrival=d.cancelled!==true&&typeof d.predictedArrival==='string'?Date.parse(d.predictedArrival):NaN;
+  const arrivalLabel={sv:'Beräknad ankomst',en:'Expected arrival',es:'Llegada prevista',fr:'Arrivée prévue','pt-BR':'Chegada prevista'}[locale]||'Expected arrival';
+  const arrivalText=Number.isFinite(arrival)&&arrival>=millis?arrivalLabel+' '+new Intl.DateTimeFormat(locale,{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(arrival):'';
+  return [status,time,d.line,d.destination,arrivalText].filter(Boolean).join(' · ');
  }).join('\n');
 }
 
