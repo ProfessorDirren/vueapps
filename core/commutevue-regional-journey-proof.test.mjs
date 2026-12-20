@@ -1,3 +1,4 @@
+import {prepareRegionalPublication} from './commutevue-regional-publication-gate.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {verifyRegionalJourney} from './commutevue-regional-journey-proof.js';
@@ -209,3 +210,21 @@ test('conflicting skipped destination cannot be published as a running journey',
  assert.equal(result.departures[0].cancelled,true);
  for(const field of ['predictedDeparture','predictedArrival','delayMinutes'])assert.equal(result.departures[0][field],null);
  });
+
+test('certified cancellation and active arrival survive the proof-to-publication contract',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const ids=['cancelled','active'];
+ const tripStops=new Map(ids.map(id=>[id,[{stop:'J',departureTime:'10:05:00'},{stop:'C',arrivalTime:'10:25:00'}]]));
+ const tripMetadata=new Map(ids.map(id=>[id,{routeShortName:'43',tripHeadsign:'C'}]));
+ const trips=ids.map(tripId=>({tripId,startDate:serviceDate,cancelled:tripId==='cancelled',stops:[{stopId:'J',departure:{unixTime:now/1000+420,delaySeconds:120}},{stopId:'C',arrival:{unixTime:now/1000+1500}}]}));
+ const proof=verifyRegionalJourney({...input,now,serviceDate,tripStops,tripMetadata,evidence:{...input.evidence,feedTimestampMs:now-1000,trips}});
+ const result=prepareRegionalPublication({proof,enabled:true,now});
+ assert.equal(result.status,'ready');
+ assert.equal(result.updatedAt,new Date(now-1000).toISOString());
+ const c=result.departures.find(d=>d.tripId==='cancelled'), a=result.departures.find(d=>d.tripId==='active');
+ assert.equal(c.cancelled,true);
+ for(const field of ['predictedDeparture','predictedArrival','delayMinutes'])assert.equal(c[field],null);
+ assert.equal(a.predictedDeparture,new Date(now+420000).toISOString());
+ assert.equal(a.predictedArrival,new Date(now+1500000).toISOString());
+ assert.equal(a.delayMinutes,2);
+});
