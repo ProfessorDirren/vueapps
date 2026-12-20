@@ -196,3 +196,16 @@ test('conflicting skipped destination cannot be published as a running journey',
   assert.deepEqual(result.departures,[]);
  }
 });
+
+ test('certified alternate cancellation preserves provider timestamp and suppresses conflicting predictions',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const tripStops=new Map([['trip-1',[{stop:'J',departureTime:'10:05:00'},{stop:'C',arrivalTime:'10:25:00'}]]]);
+ const tripMetadata=new Map([['trip-1',{routeId:'r',directionId:0,routeShortName:'43',tripHeadsign:'C'}]]);
+ const descriptor={cancelled:true,routeId:'r',directionId:0,startDate:serviceDate,startTime:'10:05:00'};
+ const evidence={...input.evidence,feedTimestampMs:now-1000,unresolvedCancellations:[descriptor],trips:[{tripId:'trip-1',startDate:serviceDate,stops:[{stopId:'J',departure:{unixTime:now/1000+300,delaySeconds:120}},{stopId:'C',arrival:{unixTime:now/1000+1500}}]}]};
+ const result=verifyRegionalJourney({...input,now,serviceDate,tripStops,tripMetadata,cancellationTripIds:new Set(['trip-1']),evidence});
+ assert.equal(result.feedTimestampMs,now-1000);
+ assert.equal(result.departures.length,1);
+ assert.equal(result.departures[0].cancelled,true);
+ for(const field of ['predictedDeparture','predictedArrival','delayMinutes'])assert.equal(result.departures[0][field],null);
+ });
