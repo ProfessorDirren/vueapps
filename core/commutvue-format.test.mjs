@@ -63,3 +63,9 @@ test('mixed regional and timetable selection sorts cancellations by scheduled ti
  assert.equal(selectCommuteDepartures([active,{...cancelled,predictedDeparture:'2026-12-19T15:50:00Z'}],[],1)[0].departure.tripId,'cancelled');
  assert.equal(selectCommuteDepartures([active,{...cancelled,scheduled:null}],[],2).length,1);
 });
+
+test('primary provider displays independent arrival evidence only for active departures',()=>{
+ const active={...departures[0],predictedArrival:'2026-11-11T15:30:00Z'};
+ assert.match(formatVerifiedDepartures([active],'sv'),/Beräknad ankomst 16:30/);
+ for(const row of [{...active,cancelled:true},{...active,predictedArrival:null},{...active,predictedArrival:'2026-11-11T15:00:00Z'}])assert.doesNotMatch(formatVerifiedDepartures([row],'sv'),/Beräknad ankomst/);
+});
