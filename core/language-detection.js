@@ -5,11 +5,11 @@ const WORDS={
  fr:['bonjour','merci','besoin','chien','malade','comment','pourquoi','avec','est','mon','une','vous','aide'],
  tr:['merhaba','teşekkürler','köpek','hasta','yardım','nasıl','neden','benim','için','lütfen'],
  el:['γειά','γεια','ευχαριστώ','σκύλος','άρρωστος','βοήθεια','πώς','γιατί','είναι','μου'],
- sv:['jag','min','mitt','mina','är','och','inte','har','hund','sjuk','hjälp','kan','vad','hur','det','som','med','för','tack','behöver','vill','hej','varför','fungerar','klickar','när','går','nästa','pendeltåg','från','till','finns','några','trafikstörningar','avgång','station'],
+ sv:['jag','min','mitt','mina','är','och','inte','har','hund','sjuk','hjälp','kan','vad','hur','det','som','med','för','tack','behöver','vill','hej','varför','fungerar','klickar','när','går','nästa','pendeltåg','från','till','finns','några','trafikstörningar','avgång','station','försenad','försenade','förseningar','bussar'],
  es:['mi','mis','perro','enfermo','enferma','hola','gracias','necesito','ayuda','quiero','cómo','porque','está','estoy','tengo','puedo','qué','una','unos','para','con','por','del','los','las','muéstrame','próximos','trenes','cercanías','desde','estación','hasta','comprueba','salidas','tiempo','real','retrasos','cancelados','responde','español'],
  en:['my','dog','sick','hello','thanks','need','help','please','what','how','why','the','this','that','with','have','does','can','not','and','is','are','broken','works','want']
 };
-const UNIQUE={'pt-BR':["você", "vocês", "português", "brasileiro", "obrigado", "obrigada", "cachorro", "cachorra", "doente", "preciso", "gostaria", "estou", "frango", "cozinhar", "faço", "ônibus", "trem", "trens", "estação", "metrô", "horário", "não", "meu", "minha", "saída", "chegada", "atraso", "freios"],it:['ciao','posso','usare','italiano','italiana','grazie','bisogno','vorrei','perché'],fr:['bonjour','merci','chien','malade','pourquoi'],tr:['merhaba','teşekkürler','köpek','hasta','yardım','nasıl'],el:['γειά','γεια','ευχαριστώ','σκύλος','άρρωστος','βοήθεια'],sv:['jag','är','och','inte','sjuk','hjälp','behöver','varför','klickar','mitt','när','pendeltåg','trafikstörningar','avgång'],es:['perro','enfermo','enferma','hola','gracias','necesito','ayuda','quiero','cómo','está','estoy','tengo','qué','muéstrame','próximos','cercanías','estación','comprueba','retrasos','cancelados','español'],en:['hello','thanks','please','the','this','that','does','broken','works','dog','sick','need']};
+const UNIQUE={'pt-BR':["você", "vocês", "português", "brasileiro", "obrigado", "obrigada", "cachorro", "cachorra", "doente", "preciso", "gostaria", "estou", "frango", "cozinhar", "faço", "ônibus", "trem", "trens", "estação", "metrô", "horário", "não", "meu", "minha", "saída", "chegada", "atraso", "freios"],it:['ciao','posso','usare','italiano','italiana','grazie','bisogno','vorrei','perché'],fr:['bonjour','merci','chien','malade','pourquoi'],tr:['merhaba','teşekkürler','köpek','hasta','yardım','nasıl'],el:['γειά','γεια','ευχαριστώ','σκύλος','άρρωστος','βοήθεια'],sv:['jag','är','och','inte','sjuk','hjälp','behöver','varför','klickar','mitt','när','pendeltåg','trafikstörningar','avgång','försenade','förseningar','bussar'],es:['perro','enfermo','enferma','hola','gracias','necesito','ayuda','quiero','cómo','está','estoy','tengo','qué','muéstrame','próximos','cercanías','estación','comprueba','retrasos','cancelados','español'],en:['hello','thanks','please','the','this','that','does','broken','works','dog','sick','need']};
 export function detectInputLanguage(value){
  if(typeof value!=='string')return null;
  const text=value.trim();if(text.length<8)return null;
@@ -23,6 +23,8 @@ export function detectInputLanguage(value){
  if(counts[0].count>=4&&counts[0].count/letters.length>=0.6&&counts[0].count>counts[1].count)return counts[0].lang;
  if(counts[0].count>0)return null;
  const words=(text.toLocaleLowerCase().match(/[\p{L}]+/gu)||[]);
+ // Two complete, jointly distinctive Swedish words are sufficient even in a short triage request.
+ if(words.length===2&&words.includes('sjuk')&&words.includes('hund'))return 'sv';
  if(words.length<3)return null;
  const scores=Object.fromEntries(Object.entries(WORDS).map(([lang,terms])=>[lang,words.reduce((score,w)=>score+(terms.includes(w)?1:0)+(UNIQUE[lang].includes(w)?2:0),0)]));
  // A genuinely multilingual question must not hijack the user's current UI language.

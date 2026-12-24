@@ -1,3 +1,4 @@
+import {isTyresoBusDelayBoard,tyresoBusDelayAnswer} from '../core/commutevue-tyreso-bus-board.js';
 import {hasSlStopAlertCoverage,loadSlStopAlerts} from '../core/commutevue-sl-stop-alerts.js';
 import {addSlBusCancellations} from '../core/commutevue-sl-cancellations.js';
 import {stockholmWallClockToInstant} from '../core/commutevue-stockholm-clock.js';
@@ -93,6 +94,7 @@ export async function POST(request){
  if(!route.clarify&&!isRegisteredSpecialist(route.domain))return json(422,{error:'Unregistered VUE specialist'});
  if(route.clarify)return respond(200,{domain:null,answer:text[route.private?6:9],clarify:true,private:!!route.private});
  if(route.domain==='commutvue'){
+  if(!b.image&&b.language==='sv'&&isTyresoBusDelayBoard(question))return respond(200,await tyresoBusDelayAnswer());
   const arrivalDeadline=parseSwedishArrivalDeadline(question)||parseSpanishArrivalDeadline(question);
   // Keep the arrival constraint out of the station-name parser.
   const routeQuestion=arrivalDeadline?question.replace(/\b(?:och\s+)?(?:(?:jag\s+)?(?:vill|måste|ska)\s+)?(?:vara\s+)?(?:framme|ankomma|anlända)\s+senast\s+(?:kl\.?\s*)?\d{1,2}[.:]\d{2}\s+(?:(?:idag|i dag)\b|den\s+\d{1,2}\s+\p{L}+(?:\s+\d{4})?)/iu,'').trim():question;
