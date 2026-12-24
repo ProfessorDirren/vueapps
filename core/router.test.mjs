@@ -233,3 +233,28 @@ test('unmatched standalone requests do not inherit COMMUTVUE, while station foll
  assert.equal(result.clarify,true);
  assert.equal(routeQuestion('Stockholm City','commutvue').domain,'commutvue');
 });
+
+test('VINYL-VUE pressing questions override stale COMMUTE-VUE state, not years as stations', async()=>{
+ const question='Identifiera Jimi Hendrix Electric Ladyland från 1968. Hur skiljer jag en brittisk originalpress från en senare utgåva, och var kan jag jämföra priser?';
+ for (const q of [question,'Är det en förstapress från 1970?', 'Is this an original pressing from 1968?', 'Is it a repress?']) {
+  assert.deepEqual(routeQuestion(q,'commutvue'),{domain:'vinylvue',clarify:false},q);
+ }
+ assert.equal(routeQuestion('När går nästa pendeltåg från Jordbro till Stockholm City?','vinylvue').domain,'commutvue');
+ assert.equal(routeQuestion('Stockholm City','commutvue').domain,'commutvue');
+ const env={...process.env},fetchBefore=globalThis.fetch;
+ Object.assign(process.env,{UPSTASH_REDIS_REST_URL:'https://redis.test',UPSTASH_REDIS_REST_TOKEN:'test',OPENAI_API_KEY:'test'});
+ let called=0;
+ globalThis.fetch=async (url,options)=>{
+  if(url==='https://redis.test')return Response.json({result:1});
+  const body=JSON.parse(options.body);called++;
+  assert.match(body.instructions,/VINYLVUE|vinylvue/i);
+  assert.doesNotMatch(body.input,/Previous transit question|STALE_STATION/);
+  return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'Kontrollera matrisnumret och skivetiketten.'}]}]});
+ };
+ try {
+  const response=await POST(req({question,language:'sv',previous:'commutvue',history:[{question:'Previous transit question',answer:'STALE_STATION'}]}));
+  const result=await response.json();
+  assert.equal(response.status,200);assert.equal(result.domain,'vinylvue');assert.equal(called,1);
+  assert.match(result.answer,/matrisnumret/);
+ } finally {globalThis.fetch=fetchBefore;process.env=env;}
+});
