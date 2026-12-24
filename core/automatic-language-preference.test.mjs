@@ -28,3 +28,9 @@ test('explicit manual selection takes precedence over automatic detection for ev
 test('router API requests auto-detect language only when no explicit manual preference exists',()=>{
  assert.match(router,/auto_language:!sessionStorage\.getItem\('vue-language'\)/);
 });
+
+ test('SWAT demo phrases auto-detect Swedish on a fresh page without overriding manual locale',async()=>{
+ const {detectVueInputLanguage}=await import('./vuecore-language.js');
+ for(const question of ['sjuk hund','försenade bussar från tyresö']){assert.equal(detectInputLanguage(question),'sv');assert.equal(detectVueInputLanguage(question,'en'),'sv');}
+ assert.equal(detectInputLanguage('hund'),null);
+ });
