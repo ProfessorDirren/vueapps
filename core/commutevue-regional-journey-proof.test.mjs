@@ -228,3 +228,16 @@ test('certified cancellation and active arrival survive the proof-to-publication
  assert.equal(a.predictedArrival,new Date(now+1500000).toISOString());
  assert.equal(a.delayMinutes,2);
 });
+
+ test('publication rejects stale or future provider timestamps even for certified cancellations',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const tripStops=new Map([['trip-1',[{stop:'J',departureTime:'10:05:00'},{stop:'C'}]]]);
+ const proof=verifyRegionalJourney({...input,now,serviceDate,tripStops,tripMetadata:new Map([['trip-1',{routeShortName:'43',tripHeadsign:'C'}]]),evidence:{...input.evidence,feedTimestampMs:now-1000,trips:[{tripId:'trip-1',startDate:serviceDate,cancelled:true,stops:[]}]}});
+ assert.equal(prepareRegionalPublication({proof,enabled:true,now}).status,'ready');
+ for(const feedTimestampMs of [undefined,now-120001,now+1]){
+  const result=prepareRegionalPublication({proof:{...proof,feedTimestampMs},enabled:true,now});
+  assert.equal(result.reason,'stale_or_missing_feed');
+  assert.deepEqual(result.departures,[]);
+ }
+ assert.equal(prepareRegionalPublication({proof,enabled:false,now}).reason,'publication_disabled');
+});
