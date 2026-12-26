@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isTyresoBusDelayBoard,classifyTyresoBusBoard,tyresoBusDelayAnswer} from './commutevue-tyreso-bus-board.js';
+import {isTyresoBusDelayBoard,tyresoBusBoardIntent,classifyTyresoBusBoard,tyresoBusDelayAnswer} from './commutevue-tyreso-bus-board.js';
 import {POST} from '../api/vue-router.js';
 const now=Date.parse('2026-12-25T10:00:00Z');
 const site={id:1234,name:'Tyresö centrum',stop_areas:[88]};
@@ -42,4 +42,26 @@ test('Trafiklab fallback requires a fresh board, exact BUS platform and realtime
  assert.equal(result.verified,true);assert.match(result.answer,/\+7 min/);assert.match(result.answer,/Källa: Trafiklab/);assert.equal(result.departures.length,1);assert.doesNotMatch(JSON.stringify(result),/fixture-secret/);
  board.timestamp='2026-12-25T10:40:00';
  const stale=await tyresoBusDelayAnswer({fetcher,now,apiKey:'fixture-secret'});assert.equal(stale.verified,false);assert.equal(stale.evidence_status,'live_unavailable');
+});
+
+test('natural Swedish disruption questions stay scoped to the Tyresö bus board',()=>{
+ for(const q of ['Vilka bussar från Tyresö centrum är inställda just nu?','Inställda bussar från Tyresö','Finns det några inställda bussar vid Tyresö centrum?','Är bussarna från Tyresö inställda?'])assert.equal(tyresoBusBoardIntent(q),'cancellations',q);
+ for(const q of ['Vilka bussar från Tyresö centrum är försenade eller inställda just nu?','Vilka bussar från Tyresö är försenade?','Visa försenade och inställda bussar från Tyresö centrum'])assert.equal(tyresoBusBoardIntent(q),'disruptions',q);
+ for(const q of ['Vilka bussar från Tyresö till Gullmarsplan är inställda?','Inställda bussar från Tyresö imorgon','Inställda bussar från Tyresö strand','Inställda tåg från Tyresö'])assert.equal(tyresoBusBoardIntent(q),null,q);
+});
+test('production reproduction: cancellation question routes to the board and distinguishes delays from cancellations',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(now)});
+ const cancelled={...row,journey:{id:2,prediction_state:'NORMAL'},state:'CANCELLED',expected:null,scheduled:'2026-12-25T11:20:00'};
+ t.mock.method(globalThis,'fetch',async url=>Response.json(url.includes('/sites?')?[site]:{departures:[row,cancelled]}));
+ for(const question of ['Vilka bussar från Tyresö centrum är inställda just nu?','Finns det några inställda bussar vid Tyresö centrum?']){
+ const response=await POST(new Request('https://localhost/api/vue-router',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,language:'en',auto_language:true,previous:'vinylvue'})}));
+ const data=await response.json();assert.equal(response.status,200);assert.equal(data.domain,'commutvue');assert.equal(data.clarify,false);assert.equal(data.verified,true);
+ assert.match(data.answer,/Inställda bussar enligt SL Transport/);assert.match(data.answer,/INSTÄLLD/);assert.doesNotMatch(data.answer,/Vilken station|\+7 min/);assert.equal(data.departures.length,1);assert.equal(data.departures[0].cancelled,true);
+ }
+});
+test('cancellation-only requests never equate a delay or unavailable board with confirmed cancellation',async()=>{
+ const result=await tyresoBusDelayAnswer({fetcher:mockFetch,now,intent:'cancellations'});
+ assert.equal(result.verified,false);assert.match(result.answer,/Ingen inställelse kunde bekräftas/);assert.doesNotMatch(result.answer,/\+7 min/);assert.equal(result.departures[0].cancelled,false);
+ const missing=await tyresoBusDelayAnswer({fetcher:async()=>Response.json({}, {status:429}),now,intent:'cancellations',apiKey:''});
+ assert.match(missing.answer,/Inställelsestatus är okänd/);assert.equal(missing.verified,false);
 });
