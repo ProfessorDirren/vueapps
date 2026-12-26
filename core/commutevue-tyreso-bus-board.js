@@ -3,10 +3,21 @@ import {stockholmWallClockToInstant} from './commutevue-stockholm-clock.js';
 // A stop-board request differs from a point-to-point journey. Scope the shorthand
 // explicitly to the central hub, rather than inventing a destination or claiming
 // coverage of every bus in Tyresö municipality.
-export function isTyresoBusDelayBoard(question){
- return /^(?:(?:visa|kolla)\s+)?(?:försenade\s+bussar|bussförseningar|förseningar\s+(?:för|på)\s+bussar)\s+från\s+tyresö(?:\s+centrum)?(?:\s+(?:just\s+)?nu)?[?.!]*$/iu.test(String(question||'').trim()) ||
-  /^är\s+bussarna\s+från\s+tyresö(?:\s+centrum)?\s+försenade(?:\s+(?:just\s+)?nu)?[?.!]*$/iu.test(String(question||'').trim());
+export function tyresoBusBoardIntent(question){
+ const q=String(question||'').normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[?.!]+$/u,'').trim();
+ const where='(?:från|vid)\\s+tyresö(?:\\s+centrum)?';
+ const when='(?:\\s+(?:just\\s+)?nu)?';
+ const condition='(?:försenade(?:\\s+(?:eller|och)\\s+inställda)?|inställda(?:\\s+(?:eller|och)\\s+försenade)?)';
+ const patterns=[
+  '^(?:(?:visa|kolla)\\s+)?'+condition+'\\s+bussar\\s+'+where+when+'$',
+  '^(?:(?:visa|kolla)\\s+)?(?:bussförseningar|förseningar\\s+(?:för|på)\\s+bussar)\\s+'+where+when+'$',
+  '^(?:är\\s+bussarna|vilka\\s+bussar)\\s+'+where+'\\s+(?:är\\s+)?'+condition+when+'$',
+  '^finns\\s+det\\s+(?:några\\s+)?'+condition+'\\s+bussar\\s+'+where+when+'$'
+ ];
+ if(!patterns.some(p=>new RegExp(p,'iu').test(q)))return null;
+ return /inställda/iu.test(q)&&!/försen/iu.test(q)?'cancellations':'disruptions';
 }
+export function isTyresoBusDelayBoard(question){return tyresoBusBoardIntent(question)!==null;}
 const root='https://transport.integration.sl.se/v1/';
 const normalize=value=>String(value??'').normalize('NFC').trim().toLocaleLowerCase('sv-SE');
 const limit=8*1024*1024;
@@ -93,12 +104,13 @@ export async function tyresoBusDelayAnswer(options={}){
   let board,source='SL Transport';
   try{board=await loadTyresoBusBoard(options);}catch{board=await loadTyresoTrafiklabBoard(options);source='Trafiklab';}
   const {departures,sourceUrl,updatedAt}=board;
-  const delayed=departures.filter(d=>d.delayMinutes>0||d.cancelled);
+  const cancellationOnly=options.intent==='cancellations';
+  const delayed=departures.filter(d=>d.cancelled||(!cancellationOnly&&d.delayMinutes>0));
   const rows=(delayed.length?delayed:departures).slice(0,10);
-  const heading=delayed.length?'Försenade eller inställda bussar enligt '+source+':':departures.length?'Ingen försening eller inställelse kunde bekräftas i de hämtade uppgifterna. Nästa bussavgångar:':'Inga användbara bussavgångar hittades på avgångstavlan just nu.';
-  const lines=rows.map(d=>`Buss ${d.line} mot ${d.destination} · tidtabell ${clock.format(new Date(d.scheduled))}${d.cancelled?' · INSTÄLLD':d.delayMinutes>0?' · prognos '+clock.format(new Date(d.expected))+' · +'+d.delayMinutes+' min':' · försening ej bekräftad'}`);
-  return {...base,answer:[scope,heading,...lines,'Källa: '+source+'. Prognoser kan ändras; utebliven försening är inte bevis på att bussen är i tid.'].join('\n'),departures:rows,source_url:sourceUrl,updated_at:updatedAt||null,kind:delayed.length?'verified_live':rows.length?'verified_schedule':'local_guidance',verified:delayed.length>0,evidence_status:delayed.length?'stop_board_live_evidence':rows.length?'stop_board_schedule':'stop_board_empty',live_diagnostic:'sl_stop_board'};
+  const heading=delayed.length?(cancellationOnly?'Inställda bussar enligt ':'Försenade eller inställda bussar enligt ')+source+':':departures.length?(cancellationOnly?'Ingen inställelse kunde bekräftas i de hämtade uppgifterna. Nästa bussavgångar:':'Ingen försening eller inställelse kunde bekräftas i de hämtade uppgifterna. Nästa bussavgångar:'):'Inga användbara bussavgångar hittades på avgångstavlan just nu.';
+  const lines=rows.map(d=>`Buss ${d.line} mot ${d.destination} · tidtabell ${clock.format(new Date(d.scheduled))}${d.cancelled?' · INSTÄLLD':cancellationOnly?' · inställelse ej bekräftad':d.delayMinutes>0?' · prognos '+clock.format(new Date(d.expected))+' · +'+d.delayMinutes+' min':' · försening ej bekräftad'}`);
+  return {...base,answer:[scope,heading,...lines,'Källa: '+source+(cancellationOnly?'. Avsaknad av bekräftad inställelse är inte bevis på att bussen går.':'. Prognoser kan ändras; utebliven försening är inte bevis på att bussen är i tid.')].join('\n'),departures:cancellationOnly&&!delayed.length?rows.map(d=>({...d,delayMinutes:null,expected:null})):rows,source_url:sourceUrl,updated_at:updatedAt||null,kind:delayed.length?'verified_live':rows.length?'verified_schedule':'local_guidance',verified:delayed.length>0,evidence_status:delayed.length?'stop_board_live_evidence':rows.length?'stop_board_schedule':'stop_board_empty',live_diagnostic:'sl_stop_board'};
  }catch{
-  return {...base,answer:scope+'\nJag kunde inte verifiera en aktuell avgångstavla från trafikleverantören. Förseningsstatus är okänd – kontrollera SL:s app eller sl.se. Jag hittar inte på avgångar.',kind:'local_guidance',evidence_status:'live_unavailable',live_diagnostic:'sl_stop_board_unavailable',source_url:null};
+  return {...base,answer:scope+'\nJag kunde inte verifiera en aktuell avgångstavla från trafikleverantören. '+(options.intent==='cancellations'?'Inställelsestatus':'Förseningsstatus')+' är okänd – kontrollera SL:s app eller sl.se. Jag hittar inte på avgångar.',kind:'local_guidance',evidence_status:'live_unavailable',live_diagnostic:'sl_stop_board_unavailable',source_url:null};
  }
 }
