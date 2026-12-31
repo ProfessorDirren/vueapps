@@ -254,6 +254,7 @@
         <a href="./?vue=anivue#vue-router" data-gd-vue="anivue"><span class="gd-symbol" aria-hidden="true">🐾</span><span><bdi class="gd-vue-name">ANI-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=anyvue#vue-router" data-gd-vue="anyvue"><span class="gd-symbol" aria-hidden="true">🧭</span><span><bdi class="gd-vue-name">ANY-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=commutvue#vue-router" data-gd-vue="commutvue"><span class="gd-symbol" aria-hidden="true">🚆</span><span><bdi class="gd-vue-name">COMMUTE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
+        <a href="./?vue=exposevue#vue-router" data-gd-vue="exposevue"><span class="gd-symbol" aria-hidden="true">🔎</span><span><bdi class="gd-vue-name">EXPOSE-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=foodvue#vue-router" data-gd-vue="foodvue"><span class="gd-symbol" aria-hidden="true"><span>🍴</span></span><span><bdi class="gd-vue-name">FOOD-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=musicgearvue#vue-router" data-gd-vue="musicgearvue"><span class="gd-symbol" aria-hidden="true">🎸</span><span><bdi class="gd-vue-name">MUSICGEAR-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
         <a href="./?vue=vinylvue#vue-router" data-gd-vue="vinylvue"><span class="gd-symbol" aria-hidden="true"></span><span><bdi class="gd-vue-name">VINYL-VUE</bdi><bdi class="gd-vue-brand" dir="ltr"></bdi></span></a>
@@ -344,6 +345,7 @@
           <a class="tool-link" href="./?vue=armvue#vue-router">Open ARM-VUE &rarr;</a>
         </article>
         <article class="app" id="app-commutvue"><h3>COMMUTE-VUE</h3><p>Public transport journeys and verified live disruption information. Live status may be unavailable.</p><a href="./?vue=commutvue#vue-router">Ask COMMUTE-VUE via VUECORE &rarr;</a></article>
+        <article class="app" id="app-exposevue"><h3>EXPOSE-VUE</h3><p>Investigate public claims, funding, conflicts of interest, corruption and misinformation. Follow the evidence and original records.</p><a href="./?vue=exposevue#vue-router">EXPOSE-VUE →</a></article>
         <article class="app" id="app-estatevue"><h3>ESTATE-VUE</h3><p>Inventory a whole home, room by room. Plan what to keep, sell, donate or recycle.</p><a href="./?vue=estatevue#vue-router">ESTATE-VUE →</a></article>
         <article class="app" id="app-foodvue">
           <h3>FOOD-VUE</h3>
@@ -479,7 +481,10 @@ const specialistNavLabels={
  fa:['متخصصان VUE','نمایش بیشتر','نمایش کمتر'],it:['Specialisti VUE','Mostra altro','Mostra meno'],
  'pt-BR':['Especialistas VUE','Ver mais','Ver menos']
 };
+const exposeDescriptions={"en": "Investigate public claims, funding, conflicts of interest, corruption and misinformation. Follow the evidence and original records.", "sv": "Granska offentliga påståenden, finansiering, intressekonflikter, korruption och desinformation. Följ beläggen och originalkällorna.", "es": "Investiga afirmaciones públicas, financiación, conflictos de interés, corrupción y desinformación. Sigue las pruebas y fuentes originales.", "fr": "Examinez les affirmations publiques, les financements, les conflits d’intérêts, la corruption et la désinformation. Suivez les preuves et les sources originales.", "el": "Ερευνήστε δημόσιους ισχυρισμούς, χρηματοδότηση, συγκρούσεις συμφερόντων, διαφθορά και παραπληροφόρηση με πρωτογενείς πηγές.", "tr": "Kamusal iddiaları, finansmanı, çıkar çatışmalarını, yolsuzluğu ve yanlış bilgiyi özgün kaynaklarla araştırın.", "fa": "ادعاهای عمومی، بودجه، تعارض منافع، فساد و اطلاعات نادرست را با منابع اصلی بررسی کنید.", "hi": "सार्वजनिक दावों, वित्तपोषण, हितों के टकराव, भ्रष्टाचार और गलत सूचना की मूल स्रोतों से जाँच करें।", "zh-CN": "调查公共主张、资助、利益冲突、腐败与虚假信息，以证据和原始资料为依据。", "ru": "Проверяйте публичные утверждения, финансирование, конфликты интересов, коррупцию и дезинформацию по первичным источникам.", "ar": "حقق في الادعاءات العامة والتمويل وتضارب المصالح والفساد والمعلومات المضللة بالاستناد إلى الأدلة والمصادر الأصلية.", "pt-BR": "Investigue alegações públicas, financiamento, conflitos de interesse, corrupção e desinformação com evidências e fontes originais.", "it": "Indaga su affermazioni pubbliche, finanziamenti, conflitti di interesse, corruzione e disinformazione attraverso prove e fonti originali."};
 function setLanguage(lang,{automatic=false}={}){
+ const exposeCard=document.getElementById("app-exposevue");
+ if(exposeCard){exposeCard.querySelector("p").textContent=exposeDescriptions[lang]||exposeDescriptions.en;exposeCard.querySelector("a").textContent=localizedVueName("exposevue",lang)+" (EXPOSE-VUE) →";}
  renderVueNames(document,lang);
  const [specialists,more,less]=specialistNavLabels[lang]||specialistNavLabels.en;
  const sidebar=document.querySelector('.gd-specialists');

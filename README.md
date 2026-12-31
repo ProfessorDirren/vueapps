@@ -25,3 +25,9 @@ Run `node --test core/*.test.mjs`. Live end-to-end analysis requires the above s
 ## CORE-VUE memory
 
 All fourteen specialists share named, domain-separated case memory and an explicit follow-up panel. The private case history stays on the same browser/device with export/import, pause and deletion controls. MEDIVUE has session-only public-product review memory; it does not save a patient profile. Separately, server-verified public source passages are archived with dates and must be rechecked before being used as current evidence. See `core/README.md` and `core/ARCHITECTURE.md` for boundaries and verification.
+
+## EXPOSE-VUE (public-interest research)
+
+EXPOSE-VUE is the VUECORE specialist for testing public claims, financial links, conflicts of interest, research and public records. Open `/?vue=exposevue#vue-router` or start a question with `EXPOSE-VUE:`. It inherits the shared language, routing, session case memory and analysis budget. Text questions and public source references only; this is not a private-person investigation or certified fact-checking service.
+
+The specialist performs bounded web research using the existing server-side OpenAI and Redis settings (up to three web calls and 2,000 output tokens per request); it does not introduce another provider or key. Source links must come from the provider's citation annotations, not invented URLs. A source link is not proof of an assertion or independent verification. If no usable citations are returned, it reports insufficient evidence instead of publishing an unsupported claim. Review the original records before publishing.

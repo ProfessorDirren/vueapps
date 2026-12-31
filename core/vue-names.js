@@ -16,10 +16,11 @@ const additionalLanguages={
 };
 Object.assign(names,additionalLanguages);
 const extraNames={
+ exposevue:{"en": "Investigations", "sv": "Granskning", "es": "Investigación", "fr": "Enquêtes", "el": "Έρευνα", "tr": "Araştırma", "fa": "تحقیق", "hi": "तथ्य-जाँच", "zh-CN": "调查核实", "ru": "Расследования", "ar": "التحقيقات", "pt-BR": "Investigação", "it": "Inchieste"},
  commutvue:{'pt-BR':'Transporte público',en:'Commuting',sv:'Pendling',es:'Transporte público',hi:'सार्वजनिक परिवहन','zh-CN':'公共交通',ru:'Общественный транспорт',ar:'النقل العام',fr:'Transports en commun',el:'Δημόσιες συγκοινωνίες',tr:'Toplu taşıma',fa:'حمل‌ونقل عمومی'},
  martialartsvue:{'pt-BR':'Artes marciais',en:'Martial arts',sv:'Kampsport',es:'Artes marciales',hi:'मार्शल आर्ट','zh-CN':'武术',ru:'Боевые искусства',ar:'الفنون القتالية',fr:'Arts martiaux',el:'Πολεμικές τέχνες',tr:'Dövüş sanatları',fa:'هنرهای رزمی'}
 };
-export const VUE_NAMES=['anyvue','anivue','antiqvue','armvue','estatevue','foodvue','homevue','medivue','motovue','musicgearvue','plantvue','slumpvue','vinylvue','wardrobevue','commutvue','martialartsvue'];
+export const VUE_NAMES=['anyvue','anivue','antiqvue','armvue','estatevue','foodvue','homevue','medivue','motovue','musicgearvue','plantvue','slumpvue','vinylvue','wardrobevue','commutvue','martialartsvue','exposevue'];
 /** True only when the requested language has its own non-empty translation. */
 export function hasLocalizedVueName(domain,language){
  if(typeof language!=='string')return false;
@@ -29,7 +30,7 @@ export function hasLocalizedVueName(domain,language){
 }
 export function localizedVueName(domain,language='en'){
  if(!VUE_NAMES.includes(domain))return '';
- const locale=typeof language==='string'&&Object.hasOwn(names,language)?language:'en';
+ const locale=typeof language==='string'&&(Object.hasOwn(names,language)||Object.hasOwn(extraNames[domain]||{},language))?language:'en';
  if(Object.hasOwn(extraNames,domain))return (extraNames[domain][locale]||extraNames[domain].en)+'-VUE';
  const index=VUE_NAMES.indexOf(domain);
  return (names[locale][index]||names.en[index])+'-VUE';

@@ -26,6 +26,7 @@ test('all explicitly routed VUEs have a deterministic real-user smoke question',
  const {ROUTED_SPECIALIST_IDS}=await import('./router.js');
  const {SPECIALISTS}=await import('./specialists.js');
  const questions={
+  exposevue:'EXPOSE-VUE: granska ett påstående',
   commutvue:'När går nästa pendeltåg?',martialartsvue:'Hur tränar jag karate?',
   estatevue:'Hur inventerar jag ett dödsbo?',medivue:'Vilka biverkningar har medicin?',
   vinylvue:'Vilken vinylpressning är detta?',musicgearvue:'Vilken Marshall förstärkare är detta?',
