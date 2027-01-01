@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { VUE_NAMES, localizedVueName, hasLocalizedVueName, vueBrandName, renderVueNames } from './vue-names.js';
 
 const locales=['en','es','sv','fr','hi','zh-CN','ru','ar','el','tr','fa'];
-test('all sixteen VUEs have translated display names in all eleven locales',()=>{
- assert.equal(VUE_NAMES.length,16);
+test('all seventeen VUEs have translated display names in all eleven locales',()=>{
+ assert.equal(VUE_NAMES.length,17);
  for(const id of VUE_NAMES)for(const lang of locales){
   const name=localizedVueName(id,lang);
   assert.ok(hasLocalizedVueName(id,lang),`${id}/${lang} missing explicit translation`);

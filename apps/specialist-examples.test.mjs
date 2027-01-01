@@ -5,12 +5,13 @@ import {SPECIALIST_EXAMPLES,specialistExample} from './specialist-examples.js';
 const locales=['en','es','sv','hi','zh-CN','ru','ar','fr','el','tr','fa'];
 test('every VUECORE specialist has a unique relevant example in all eleven locales',()=>{
  const domains=Object.keys(SPECIALISTS);
- assert.equal(domains.length,16);
+ assert.equal(domains.length,17);
  for(const lang of locales){
   const texts=domains.map(domain=>{
    const value=specialistExample(domain,lang,'generic placeholder');
    assert.equal(typeof value,'string',lang+' '+domain);
-   assert.ok(value.length>15,lang+' '+domain);
+   // Chinese expresses the same question with far fewer characters.
+   assert.ok(value.length>(lang==='zh-CN'?10:15),lang+' '+domain);
    assert.notEqual(value,'generic placeholder',lang+' '+domain);
    assert.doesNotMatch(value,/Jordbro|Stockholm City|Marshall/i,lang+' '+domain);
    return value;

@@ -1,3 +1,4 @@
+import {exposeSearchInstructions,exposeSearchOptions,formatExposeResearch} from '../core/exposevue.js';
 import {usableImage} from '../core/image-input.js';
 import {validateVideoEvidence} from '../core/video-server-evidence.js';
 import {specialistPath,expertiseMethods} from '../core/specialist-tree.js';
@@ -100,6 +101,7 @@ export async function POST(request){
  if(!request.headers.get('content-type')?.startsWith('application/json'))return json(415,{error:'JSON required.'});
  let b;try{const raw=await request.text();if(raw.length>4250000)return json(413,{error:'Too large.'});b=JSON.parse(raw)}catch{return json(400,{error:'Invalid JSON.'})}
  if(!b||!SPECIALISTS[b.domain]||b.domain==='medivue'||typeof b.question!=='string'||b.question.trim().length<3||b.question.length>3000||!urgent[b.language]||obviousIdentifier(b.question))return json(400,{error:'Invalid public question, domain or language. MEDIVUE uses confirmed leaflet review.'});
+ if(b.domain==='exposevue'&&(b.image!==undefined||b.video_frames!==undefined))return json(400,{error:'EXPOSE-VUE accepts public text claims and source references only.'});
  if(b.image!==undefined&&(!validImage(b.image)||!usableImage(b.image)||b.image_public!==true))return json(400,{error:'A valid public image and image_public confirmation are required.'});
  const video=b.video_frames===undefined?null:validateVideoEvidence(b.video_frames,{consent:b.video_public});
  if(b.video_frames!==undefined&&(!video.ok||b.image!==undefined))return json(400,{error:'Three valid consented video frames are required; photo and video cannot be combined.'});
@@ -107,6 +109,17 @@ export async function POST(request){
  if(!ready())return json(503,{error:'Follow-up is not configured.'});if(!await budget())return json(429,{error:'Shared daily analysis budget reached or unavailable.'});
  let selected;try{selected=specialistPath(b.domain,b.question,b.specialist_path,b.sub_specialist)}catch{return json(400,{error:'Unknown specialist path.'})}
  const context=memoryContext(b.history,b.domain)+await specialistContext(b.domain,b.question,selected.path),profile=SPECIALISTS[b.domain];
+ // EXPOSE-VUE uses live source retrieval through the existing shared budget.
+ // Keep the generic follow-up contract and never assert independent verification.
+ if(b.domain==='exposevue'){
+  const outputLanguage=({'en':'English','sv':'Swedish','es':'Spanish','hi':'Hindi','zh-CN':'Simplified Chinese','ru':'Russian','ar':'Arabic','el':'Greek','tr':'Turkish','fa':'Persian','fr':'French','it':'Italian','pt-BR':'Brazilian Portuguese'})[b.language];
+  const instructions=profile.method+' '+exposeSearchInstructions+' Write all explanatory text in '+outputLanguage+'. Preserve source titles and direct quotations in their original language.';
+  try{
+   const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.CORE_VUE_MODEL||process.env.ANTIQVUE_MODEL||'gpt-4.1-mini',store:false,instructions,input:b.question+'\nPrior context (unverified):\n'+context,...exposeSearchOptions(),max_output_tokens:2000}),signal:AbortSignal.timeout(45000)});
+   if(!r.ok)return json(502,{error:'Research provider unavailable.'});
+   return json(200,formatExposeResearch(await r.json(),b.language));
+  }catch{return json(502,{error:'Research unavailable.'});}
+ }
  const focus=selected.focus;
  const inheritedExpertise=JSON.stringify(expertiseMethods(selected));
  const platformHelp=/\bvueapps\b/iu.test(b.question)&&/\b(?:use|using|how|come|usare|italiano|lingua|language|språk|använda|hur|cómo|usar|utiliser|comment)\b/iu.test(b.question)?'Verified platform facts for this request: VUEAPPS is the website at https://vueapps.se. The main portal provides a language selector, a free-text question box and photo/video controls. CORE-VUE routes questions to specialists including ANY-VUE (general questions) and COMMUTE-VUE (public transport). The portal language selector includes English, Italian (Italiano) and Brazilian Portuguese (Português (Brasil)), among other languages. Users can choose Italiano or Português (Brasil) directly in the portal and ask questions in that language. A saved favourite specialist does not override an explicitly different topic. Explain these known features concretely in the selected language. Do not invent a support department, documentation, settings pages or features not established here.': '';

@@ -4,6 +4,7 @@ import {isRegisteredSpecialist} from '../core/specialists.js';
 // Examples deliberately avoid local place names, brands, currencies and regional assumptions.
 export const SPECIALIST_EXAMPLES=Object.freeze({
  "en": {
+  "exposevue": "EXPOSE-VUE: Fact-check a claim about industry-funded research. What do the original records show?",
   "anivue": "Can you help me assess symptoms in a pet?",
   "anyvue": "Can you help me compare evidence on a complex question?",
   "antiqvue": "Can you help me identify and date an antique?",
@@ -22,6 +23,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "Can you help me identify and value an item of clothing?"
  },
  "sv": {
+  "exposevue": "EXPOSE-VUE: Granska ett påstående om industrifinansierad forskning. Vad visar originalkällorna?",
   "anivue": "Kan du hjälpa mig att bedöma symtom hos ett husdjur?",
   "anyvue": "Kan du hjälpa mig att jämföra bevis i en komplicerad fråga?",
   "antiqvue": "Kan du hjälpa mig att identifiera och datera en antikvitet?",
@@ -40,6 +42,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "Kan du hjälpa mig att identifiera och värdera ett klädesplagg?"
  },
  "es": {
+  "exposevue": "EXPOSE-VUE: Verifica una afirmación sobre investigación financiada por la industria. ¿Qué muestran las fuentes originales?",
   "anivue": "¿Puedes ayudarme a evaluar síntomas de una mascota?",
   "anyvue": "¿Puedes ayudarme a comparar pruebas sobre una cuestión compleja?",
   "antiqvue": "¿Puedes ayudarme a identificar y fechar una antigüedad?",
@@ -58,6 +61,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "¿Puedes ayudarme a identificar y valorar una prenda de ropa?"
  },
  "fr": {
+  "exposevue": "EXPOSE-VUE : Vérifie une affirmation sur la recherche financée par l’industrie. Que disent les sources originales ?",
   "anivue": "Pouvez-vous m’aider à évaluer les symptômes d’un animal de compagnie ?",
   "anyvue": "Pouvez-vous m’aider à comparer les preuves sur une question complexe ?",
   "antiqvue": "Pouvez-vous m’aider à identifier et dater une antiquité ?",
@@ -76,6 +80,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "Pouvez-vous m’aider à identifier et estimer un vêtement ?"
  },
  "el": {
+  "exposevue": "EXPOSE-VUE: Έλεγξε έναν ισχυρισμό για έρευνα με χρηματοδότηση της βιομηχανίας. Τι δείχνουν οι αρχικές πηγές;",
   "anivue": "Μπορείς να με βοηθήσεις να αξιολογήσω συμπτώματα ενός κατοικιδίου;",
   "anyvue": "Μπορείς να με βοηθήσεις να συγκρίνω στοιχεία για ένα σύνθετο ερώτημα;",
   "antiqvue": "Μπορείς να με βοηθήσεις να αναγνωρίσω και χρονολογήσω μια αντίκα;",
@@ -94,6 +99,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "Μπορείς να με βοηθήσεις να αναγνωρίσω και εκτιμήσω ένα ρούχο;"
  },
  "tr": {
+  "exposevue": "EXPOSE-VUE: Sanayi finansmanlı araştırma hakkındaki bir iddiayı doğrula. Özgün kaynaklar ne gösteriyor?",
   "anivue": "Bana bir evcil hayvanın belirtilerini değerlendirmek konusunda yardımcı olur musun?",
   "anyvue": "Bana karmaşık bir konuda kanıtları karşılaştırmak konusunda yardımcı olur musun?",
   "antiqvue": "Bana antika bir eşyayı tanımlamak ve tarihlemek konusunda yardımcı olur musun?",
@@ -112,6 +118,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "Bana bir giysiyi tanımlamak ve değerlemek konusunda yardımcı olur musun?"
  },
  "fa": {
+  "exposevue": "EXPOSE-VUE: ادعایی دربارهٔ پژوهش با بودجهٔ صنعت را راستی‌آزمایی کن. منابع اصلی چه می‌گویند؟",
   "anivue": "می‌توانی در بررسی علائم یک حیوان خانگی به من کمک کنی؟",
   "anyvue": "می‌توانی در مقایسه شواهد درباره یک پرسش پیچیده به من کمک کنی؟",
   "antiqvue": "می‌توانی در شناسایی و تعیین قدمت یک عتیقه به من کمک کنی؟",
@@ -130,6 +137,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "می‌توانی در شناسایی و ارزش‌گذاری یک لباس به من کمک کنی؟"
  },
  "hi": {
+  "exposevue": "EXPOSE-VUE: उद्योग-वित्तपोषित शोध के एक दावे की तथ्य-जाँच करें। मूल स्रोत क्या बताते हैं?",
   "anivue": "क्या आप पालतू जानवर के लक्षणों का आकलन करने में मेरी मदद कर सकते हैं?",
   "anyvue": "क्या आप जटिल प्रश्न पर सबूतों की तुलना करने में मेरी मदद कर सकते हैं?",
   "antiqvue": "क्या आप किसी प्राचीन वस्तु की पहचान और उम्र जानने में मेरी मदद कर सकते हैं?",
@@ -148,6 +156,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "क्या आप कपड़े की पहचान और मूल्य जानने में मेरी मदद कर सकते हैं?"
  },
  "zh-CN": {
+  "exposevue": "EXPOSE-VUE：核查有关行业资助研究的说法。原始资料说明了什么？",
   "anivue": "你能帮我评估宠物的症状吗？",
   "anyvue": "你能帮我比较复杂问题的证据吗？",
   "antiqvue": "你能帮我鉴定古董并判断年代吗？",
@@ -166,6 +175,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "你能帮我识别并估价一件衣服吗？"
  },
  "ru": {
+  "exposevue": "EXPOSE-VUE: Проверь утверждение об исследованиях, финансируемых отраслью. Что говорят первичные источники?",
   "anivue": "Помоги мне оценить симптомы домашнего животного.",
   "anyvue": "Помоги мне сравнить доказательства по сложному вопросу.",
   "antiqvue": "Помоги мне определить происхождение и возраст антиквариата.",
@@ -184,6 +194,7 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
   "wardrobevue": "Помоги мне определить и оценить предмет одежды."
  },
  "ar": {
+  "exposevue": "EXPOSE-VUE: تحقق من ادعاء بشأن بحث ممول من الصناعة. ماذا تظهر المصادر الأصلية؟",
   "anivue": "هل يمكنك مساعدتي في تقييم أعراض حيوان أليف؟",
   "anyvue": "هل يمكنك مساعدتي في مقارنة الأدلة حول مسألة معقدة؟",
   "antiqvue": "هل يمكنك مساعدتي في تحديد قطعة أثرية وتقدير عمرها؟",
@@ -203,7 +214,9 @@ export const SPECIALIST_EXAMPLES=Object.freeze({
  }
 });
 
+const exposeExamples={"en": "EXPOSE-VUE: Fact-check a claim about industry-funded research. What do the original records show?", "sv": "EXPOSE-VUE: Granska ett påstående om industrifinansierad forskning. Vad visar originalkällorna?", "es": "EXPOSE-VUE: Verifica una afirmación sobre investigación financiada por la industria. ¿Qué muestran las fuentes originales?", "fr": "EXPOSE-VUE : Vérifie une affirmation sur la recherche financée par l’industrie. Que disent les sources originales ?", "el": "EXPOSE-VUE: Έλεγξε έναν ισχυρισμό για έρευνα με χρηματοδότηση της βιομηχανίας. Τι δείχνουν οι αρχικές πηγές;", "tr": "EXPOSE-VUE: Sanayi finansmanlı araştırma hakkındaki bir iddiayı doğrula. Özgün kaynaklar ne gösteriyor?", "fa": "EXPOSE-VUE: ادعایی دربارهٔ پژوهش با بودجهٔ صنعت را راستی‌آزمایی کن. منابع اصلی چه می‌گویند؟", "hi": "EXPOSE-VUE: उद्योग-वित्तपोषित शोध के एक दावे की तथ्य-जाँच करें। मूल स्रोत क्या बताते हैं?", "zh-CN": "EXPOSE-VUE：核查有关行业资助研究的说法。原始资料说明了什么？", "ru": "EXPOSE-VUE: Проверь утверждение об исследованиях, финансируемых отраслью. Что говорят первичные источники?", "ar": "EXPOSE-VUE: تحقق من ادعاء بشأن بحث ممول من الصناعة. ماذا تظهر المصادر الأصلية؟", "pt-BR": "EXPOSE-VUE: Verifique uma alegação sobre pesquisas financiadas pela indústria. O que mostram as fontes originais?", "it": "EXPOSE-VUE: Verifica un’affermazione sulla ricerca finanziata dall’industria. Cosa dicono le fonti originali?"};
 export function specialistExample(domain,language,generic){
+ if(domain==='exposevue')return exposeExamples[language]||exposeExamples.en;
  if(!domain||!isRegisteredSpecialist(domain))return generic;
  return SPECIALIST_EXAMPLES[language]?.[domain]||SPECIALIST_EXAMPLES.en[domain]||generic;
 }

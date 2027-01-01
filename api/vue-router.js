@@ -76,6 +76,11 @@ export async function POST(request){
  const respond=(status,data)=>json(status,correctionNotice&&data&&typeof data.answer==='string'?{...data,answer:correctionNotice+'\n'+data.answer,input_corrections:interpreted.corrections}:data);
  if(question.length<3||question.length>3000||obviousIdentifier(question))return json(400,{error:'Invalid public question'});
  let route=routeQuestion(question,b.previous);
+ // An investigative keyword is not allowed to suppress an existing animal emergency.
+ if(route.domain==='exposevue'&&routingFields('anivue',question).selected&&/(?:hund|dog|katt|cat|häst|horse|perro|gato|caballo|chien|chat|cheval|狗|猫|马|собак|кошк|лошад|كلب|قط|حصان|कुत्त|बिल्ली|घोड़ा)/iu.test(question)){
+  route={domain:'anivue',clarify:false};
+ }
+
  // Ask before interpreting an uncertain domain-changing typo; never run a provider on a guess.
  if(!b.image&&!route.clarify&&!(route.domain==='anivue'&&urgentFollowup('anivue',question,routingFields('anivue',question),b.language))){
   const commute=route.domain==='commutvue'?parseCommuteQuestion(question):null;
@@ -474,6 +479,6 @@ export async function POST(request){
  const current=MEMORY_DOMAINS.includes(b.previous)&&route.domain===b.previous&&b.newCase!==true;
  const focused=subSpecialist(route.domain,question,route.sub_specialist),branch=specialistPath(route.domain,question,route.specialist_path,focused);
  const r=await followup(new Request('https://localhost/api/vue-followup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({domain:route.domain,sub_specialist:focused,specialist_path:branch.path,question,language:b.language,history:current?b.history:[],fields:{...(current&&b.fields||{}),...routingFields(route.domain,question)},...(b.image?{image:b.image,image_public:true}:{})})}));
- const d=await r.json();return json(r.status,{...d,...(d.kind==='ai_unverified'?{verified:false,evidence_status:'not_live_verified',followup_scheduled:false}:{}),domain:route.domain,sub_specialist:focused,specialist_path:branch.path,lineage:branch.lineage.map(n=>n.path),image_analyzed:!!b.image&&d.kind==='ai_unverified',workspace:'./?vue='+encodeURIComponent(route.domain)+'#vue-router'});
+ const d=await r.json();return json(r.status,{...d,...(d.kind==='ai_unverified'?{verified:false,evidence_status:'not_live_verified',followup_scheduled:false}:{}),domain:route.domain,sub_specialist:focused,specialist_path:branch.path,lineage:branch.lineage.map(n=>n.path),image_analyzed:route.domain!=='exposevue'&&!!b.image&&d.kind==='ai_unverified',workspace:'./?vue='+encodeURIComponent(route.domain)+'#vue-router'});
 }
 export default async function handler(req,res){if(req.method!=='POST')return res.status(405).json({error:'POST required'});const r=await POST(new Request('https://localhost/api/vue-router',{method:'POST',headers:{'Content-Type':req.headers['content-type']||''},body:typeof req.body==='string'?req.body:JSON.stringify(req.body)}));return res.status(r.status).json(await r.json());}
