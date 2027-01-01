@@ -241,3 +241,19 @@ test('certified cancellation and active arrival survive the proof-to-publication
  }
  assert.equal(prepareRegionalPublication({proof,enabled:false,now}).reason,'publication_disabled');
 });
+
+ test('dated explicit cancellation wins over duplicate predictions through publication',()=>{
+ const serviceDate='20251121', now=Date.parse('2025-11-21T09:00:00Z');
+ const tripStops=new Map([['trip-1',[{stop:'J',departureTime:'10:05:00'},{stop:'C',arrivalTime:'10:25:00'}]]]);
+ const active={tripId:'trip-1',startDate:serviceDate,stops:[{stopId:'J',departure:{unixTime:now/1000+420,delaySeconds:120}},{stopId:'C',arrival:{unixTime:now/1000+1500}}]};
+ const cancelled={tripId:'trip-1',startDate:serviceDate,cancelled:true,stops:[]};
+ const prove=trips=>verifyRegionalJourney({...input,now,serviceDate,tripStops,tripMetadata:new Map([['trip-1',{routeShortName:'43',tripHeadsign:'C'}]]),evidence:{...input.evidence,feedTimestampMs:now-1000,trips}});
+ for(const trips of [[active,cancelled],[cancelled,active],[cancelled,cancelled,active]]){
+ const result=prepareRegionalPublication({proof:prove(trips),enabled:true,now});
+ assert.equal(result.status,'ready');assert.equal(result.updatedAt,new Date(now-1000).toISOString());
+ assert.equal(result.departures.length,1);const [d]=result.departures;
+ assert.equal(d.cancelled,true);for(const field of ['predictedDeparture','predictedArrival','delayMinutes'])assert.equal(d[field],null);
+ }
+ assert.equal(prove([active,{...cancelled,startDate:'20251120'}]).status,'unavailable');
+ assert.equal(prove([active,active]).status,'unavailable');
+ });
