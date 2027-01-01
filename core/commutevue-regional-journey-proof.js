@@ -52,7 +52,11 @@ export function verifyRegionalJourney({evidence,tripStops,tripMetadata=new Map()
  // Reject stale, future-dated or missing feed timestamps before evaluating trips.
  const feedAge=now-evidence.feedTimestampMs;
  if(!Number.isSafeInteger(evidence.feedTimestampMs)||evidence.feedTimestampMs<=0||!Number.isFinite(feedAge)||feedAge<0||feedAge>maxAgeMs)return {status:'unavailable',reason:'stale_or_missing_feed',departures:[]};
- const trips=includeCertifiedCancellations(evidence,tripStops,tripMetadata,cancellationTripIds,serviceDate);
+ const rawTrips=includeCertifiedCancellations(evidence,tripStops,tripMetadata,cancellationTripIds,serviceDate);
+ // Explicit same-service-day cancellation overrides conflicting predictions.
+ // Other duplicate updates remain ambiguous and fail closed.
+ const cancelledIds=new Set(rawTrips.filter(t=>serviceDate&&t?.startDate===serviceDate&&t.cancelled===true&&typeof t.tripId==='string').map(t=>t.tripId));
+ const trips=[...rawTrips.filter(t=>!cancelledIds.has(t?.tripId)),...[...cancelledIds].map(tripId=>({tripId,startDate:serviceDate,cancelled:true,stops:[]}))];
  const departures=[];
  const stages={feedTrips:trips.length,staticTrips:tripStops.size,matchedTrips:0,matchedRoutes:0,originUpdates:0,departureTimes:0,departureDelays:0,predictionsInWindow:0};
  const counts=new Map();
